@@ -1,14 +1,20 @@
-# Ascent & Ashes — Studio HQ (PWA)
+# Ascent & Ashes — استودیو HQ (PWA فارسی ۲۰۲۶)
 
-**How empires climb — and why they fall.**
+**چطور امپراتوری‌ها اوج می‌گیرند — و چرا سقوط می‌کنند.**
 
-A complete, production-ready, installable Progressive Web App for **Ascent & Ashes** (`@AscentAndAshes`) — the 32-agent Business & Tech Case Studies media company for YouTube and X. Studio HQ is a zero-dependency static SPA that runs on any free static host (GitHub Pages, Vercel, Cloudflare Pages) and installs as an app on Android, Windows, iOS and macOS.
+وب‌اپ / PWA کامل، فارسی و راست‌به‌چپ (`dir="rtl" lang="fa"`) برای **Ascent & Ashes** (`@AscentAndAshes`) — شرکت رسانه‌ای ۳۲ ایجنتی کیس‌استادی‌های کسب‌وکار و فناوری برای یوتیوب و X. این اپ یک SPA استاتیک بدون وابستگی است که روی هر هاست استاتیک رایگان (GitHub Pages، Vercel، Cloudflare Pages) اجرا و روی اندروید، ویندوز، iOS و macOS نصب می‌شود.
 
-> **Option 3 — standalone web app.** No paid backend. State lives in your browser (`localStorage`) and moves in/out as `ascent-ashes-state.json`. Live direct execution (rendering videos, uploading, Notion writes) runs inside the **Pickle Mini-App “Ascent & Ashes HQ”**; this app is the planning, tracking and sync cockpit (see **Asra Brain Sync**).
+> **نسخهٔ ۲۰۲۶ (فارسی):** ۷ تب فارسی — نمای کلی · ۳۲ ایجنت · پایپ‌لاین و QA-31 · نقشه ۹۰ روزه · قوانین و اتوماسیون · نقد درآمد · همگام‌سازی آسرا — به‌همراه **دروازهٔ ریسک ۴ سطحی** (خودکار ۱۲ · اطلاع‌رسانی ۱ · پیش‌نویس ۱۶ · قفل انسانی ۳)، **روبریک ۱۰۰ امتیازی QA-31** (۲۵/۲۲/۲۰/۱۸/۱۵، پایلوت #۱ و #۲ = ۱۰۰/۱۰۰)، **قفل هش SHA-256**، **حلقهٔ بازخورد بستهٔ ۴۸ ساعته** و **خوراک وضعیت زندهٔ `public/data/live-state.json`**.
+
+> **پل دادهٔ زنده:** اپ در هر بار باز شدن `./data/live-state.json` را از گیت‌هاب می‌خواند (شبکه-اول) و KPIها، وضعیت اپیزودها، معماری ۲۰۲۶، اتوماسیون‌ها و لاگ‌ها را تازه می‌کند؛ اگر آفلاین باشد به نسخهٔ همراه `js/data.js` برمی‌گردد. کافی است آسرا همان فایل را در مخزن `YUSUF1400/ascent-and-ashes-web` به‌روز کند تا PWA زنده همان را نشان دهد.
+
+> **اجرای مستقیم زنده** (رندر ویدیو، آپلود، نوشتن در Notion) در **مینی‌اپ Pickle «استودیو Ascent & Ashes»** انجام می‌شود؛ این اپ کابین برنامه‌ریزی، پیگیری و همگام‌سازی است (تب «همگام‌سازی آسرا»).
 
 ---
 
-## 1. What’s inside
+---
+
+## 1. What’s inside (۷ تب فارسی)
 
 | Tab | What it does |
 | --- | --- |
@@ -135,6 +141,13 @@ Everything you change is saved immediately to `localStorage` (`ascent-ashes-stat
 3. **Why not live?** A standalone static site cannot call Pickle’s internal backend APIs. **Live direct execution** (running agents, rendering, uploading, writing to Notion) runs inside the **Pickle Mini-App “Ascent & Ashes HQ”**, which is connected to the workspace backend. This app is the planning/tracking cockpit and syncs via clipboard commands and the JSON state file.
 
 ---
+
+## 6.5. Live-state bridge (`public/data/live-state.json`)
+
+- Written by `python3 scripts/generate_data.py` from `ascent-and-ashes-repo` (agents, governance, rubric, pilot packages, approval locks, 48h feedback, `.pipeline_history.json`) plus `scheduled-actions/`.
+- Schema: `ascent-ashes.live-state/v1` — `kpis`, `today.schedule` (۱۶:۰۰ long-form · ۱۶:۱۵ X post · ۲۰:۳۰ Short, Tehran), `governance` (4-tier counts, rubric, rejection path, SHA-256 lock policy, feedback loop), `feedback`, `episodes` (status, score, qa map, lock, fact judge), `automations`, `logs`, `meta`.
+- The PWA fetches `./data/live-state.json` on load with `cache: 'no-store'`; a new `generated_at` stamp is applied to KPIs + episodes (a reload with the same stamp keeps local edits in `localStorage`). The service worker serves it network-first and falls back to cache offline.
+- Updating it on GitHub (`YUSUF1400/ascent-and-ashes-web` → `public/data/live-state.json` → commit to `main`) triggers the Pages workflow automatically; open the app again to see the new numbers.
 
 ## 7. Content sourced from the codebase
 
