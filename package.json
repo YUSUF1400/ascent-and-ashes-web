@@ -1,0 +1,13 @@
+{
+  "name": "ascent-and-ashes-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ascent & Ashes — Studio HQ: zero-dependency installable PWA for the 32-agent YouTube + X media company",
+  "scripts": {
+    "data": "python3 scripts/generate_data.py",
+    "build": "python3 scripts/build.py",
+    "serve": "python3 -m http.server 4173 --directory dist",
+    "start": "python3 scripts/build.py && python3 -m http.server 4173 --directory dist"
+  },
+  "license": "MIT"
+}
