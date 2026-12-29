@@ -48,6 +48,17 @@ def main():
         if not os.path.isfile(icon_path):
             sys.exit("manifest icon missing: " + icon["src"])
 
+    # Live state feed (auto-updatable by Asra on GitHub) must be valid JSON
+    live_path = os.path.join(DIST, "data", "live-state.json")
+    if not os.path.isfile(live_path):
+        sys.exit("data/live-state.json missing from public/")
+    with open(live_path, "r", encoding="utf-8") as fh:
+        live = json.load(fh)
+    if live.get("schema") != "ascent-ashes.live-state/v1" or not isinstance(live.get("episodes"), list):
+        sys.exit("data/live-state.json has an unexpected schema")
+    print("  live state: %s · %d episodes · %d logs · generated %s" % (
+        live.get("schema"), len(live.get("episodes", [])), len(live.get("logs", [])), live.get("generated_at")))
+
     files = []
     total = 0
     for root, _, names in os.walk(DIST):
@@ -59,7 +70,7 @@ def main():
     print("BUILD OK → %s" % DIST)
     print("  build id : %s" % build_id)
     print("  files    : %d (%.1f KB)" % (len(files), total / 1024.0))
-    print("  manifest : %s · %d icons · start_url %s" % (manifest["name"], len(manifest["icons"]), manifest["start_url"]))
+    print("  manifest : %s · %d icons · start_url %s · dir %s" % (manifest["name"], len(manifest["icons"]), manifest["start_url"], manifest.get("dir")))
 
 
 if __name__ == "__main__":
