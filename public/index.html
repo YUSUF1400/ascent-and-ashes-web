@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ascent &amp; Ashes — Studio HQ</title>
+  <meta name="description" content="Ascent &amp; Ashes Studio HQ — the 32-agent command center for YouTube and X growth: KPIs, org chart, content pipeline, 90-day roadmap, QA-31 compliance gate, monetization and Asra Brain Sync.">
+  <meta name="theme-color" content="#0B1220">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="A&amp;A Studio">
+  <meta name="application-name" content="Ascent &amp; Ashes">
+  <meta property="og:title" content="Ascent &amp; Ashes — Studio HQ">
+  <meta property="og:description" content="How empires climb — and why they fall. The 32-agent command center for Ascent &amp; Ashes.">
+  <meta property="og:image" content="./assets/banner.jpg">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" href="./assets/favicon.png">
+  <link rel="icon" href="./assets/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
+  <link rel="preload" href="./assets/fonts/BarlowCondensed-Bold.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="./assets/fonts/Inter-Regular.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#view">Skip to content</a>
+
+  <div id="offline-bar" class="offline-bar" hidden>Offline — running from the cached app shell. Changes are saved on this device.</div>
+
+  <header class="topbar" id="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#/overview" aria-label="Ascent and Ashes Studio HQ home">
+        <img class="brand-logo" src="./assets/logo.png" alt="Ascent &amp; Ashes logo" width="44" height="44">
+        <span class="brand-text">
+          <span class="brand-word">ASCENT <em>&amp;</em> ASHES</span>
+          <span class="brand-sub">STUDIO HQ · 32 AGENTS · 6 DEPARTMENTS</span>
+        </span>
+      </a>
+      <div class="topbar-right">
+        <span class="live-pill" id="clock-pill" title="Local clock, Asia/Tehran"><span class="dot"></span><span id="clock-text">--:--</span> · Tehran</span>
+        <button class="btn btn-ghost btn-sm" id="install-btn" type="button" hidden>
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Install app
+        </button>
+        <button class="btn btn-ember btn-sm" data-action="goto" data-route="sync" type="button">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 7h11a4 4 0 014 4v1M9 4L6 7l3 3m11 6H9a4 4 0 01-4-4v-1m12 10l3-3-3-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Asra Sync
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabbar" aria-label="Primary">
+    <div class="tabbar-inner" id="tabbar"></div>
+  </nav>
+
+  <main id="view" class="view" tabindex="-1">
+    <div class="loading">Loading Studio HQ…</div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <img src="./assets/logo.png" alt="" width="28" height="28">
+        <span>ASCENT <em>&amp;</em> ASHES · <span class="mono">How empires climb — and why they fall.</span></span>
+      </div>
+      <div class="footer-links">
+        <a href="https://www.youtube.com/@AscentAndAshes" target="_blank" rel="noopener">YouTube</a>
+        <a href="https://x.com/AscentAndAshes" target="_blank" rel="noopener">X</a>
+        <a href="https://app.notion.com/p/Ascent-Ashes-Company-HQ-11f672da7bc646a380a72cfb4821c663" target="_blank" rel="noopener">Notion HQ</a>
+        <a href="https://github.com/YUSUF1400/ascent-and-ashes" target="_blank" rel="noopener">GitHub</a>
+      </div>
+      <div class="footer-note mono" id="footer-build">PWA · offline-ready · local-first state</div>
+    </div>
+  </footer>
+
+  <div id="modal-root"></div>
+  <div id="toast-root" class="toast-root" aria-live="polite" aria-atomic="true"></div>
+
+  <noscript><div class="noscript">Ascent &amp; Ashes Studio HQ needs JavaScript enabled.</div></noscript>
+
+  <script src="./js/data.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

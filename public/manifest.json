@@ -1,0 +1,27 @@
+{
+  "name": "Ascent & Ashes — Studio HQ",
+  "short_name": "A&A Studio",
+  "description": "The 32-agent command center for Ascent & Ashes: live KPIs, org chart, content pipeline, 90-day roadmap, QA-31 compliance gate, monetization and Asra Brain Sync.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#060a12",
+  "theme_color": "#0B1220",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "./assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Command Overview", "short_name": "Overview", "url": "./#/overview", "icons": [{ "src": "./assets/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Content Pipeline", "short_name": "Pipeline", "url": "./#/pipeline", "icons": [{ "src": "./assets/icon-192.png", "sizes": "192x192" }] },
+    { "name": "QA-31 Gate", "short_name": "QA-31", "url": "./#/qa", "icons": [{ "src": "./assets/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Asra Brain Sync", "short_name": "Asra Sync", "url": "./#/sync", "icons": [{ "src": "./assets/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
