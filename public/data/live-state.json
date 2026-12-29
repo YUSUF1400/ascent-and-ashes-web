@@ -1,0 +1,1077 @@
+{
+ "schema": "ascent-ashes.live-state/v1",
+ "generated_at": "2026-12-29T11:08:27Z",
+ "date": "2026-12-29",
+ "source": "workspace-live · ascent-and-ashes-repo + scheduled-actions",
+ "kpis": {
+  "subscribers": 0,
+  "watchHours": 0,
+  "shortsViews": 0,
+  "videosPublished": 0,
+  "xFollowers": 0
+ },
+ "today": {
+  "date": "2026-12-29",
+  "weekdayFa": "سه‌شنبه ۸ دی ۱۴۰۵ / ۲۹ دسامبر ۲۰۲۶",
+  "tz": "Asia/Tehran",
+  "schedule": [
+   {
+    "id": "longform",
+    "kind": "longform",
+    "time": "16:00",
+    "label_fa": "ویدیوی بلند",
+    "title_fa": "پایلوت #۱ · Magic AI",
+    "sub_fa": "«The AI Startup That Turned Down a $10 Billion Valuation» · مدت ۱۱:۰۰ · تامبنیل HE SAID NO",
+    "url": "https://youtu.be/6bFp60-skwA",
+    "platform": "youtube",
+    "date": "2026-12-29",
+    "status": "scheduled",
+    "statusFa": "زمان‌بندی‌شده"
+   },
+   {
+    "id": "xpost",
+    "kind": "xpost",
+    "time": "16:15",
+    "label_fa": "پست X",
+    "title_fa": "پست معرفی اپیزود اول در X",
+    "sub_fa": "@AscentAndAshes · اتوماسیون یک‌باره، بلافاصله پس از انتشار ویدیوی بلند",
+    "url": "https://x.com/AscentAndAshes",
+    "platform": "x",
+    "date": "2026-12-29",
+    "status": "scheduled",
+    "statusFa": "در انتظار انتشار"
+   },
+   {
+    "id": "short",
+    "kind": "short",
+    "time": "20:30",
+    "label_fa": "شورتس",
+    "title_fa": "شورتس پایلوت #۱ · Magic AI",
+    "sub_fa": "شورتس عمودی ۰:۵۲ · متصل به ویدیوی بلند · #shorts #business #startup #tech",
+    "url": "https://youtube.com/shorts/BAHc5rpsPfY",
+    "platform": "youtube",
+    "date": "2026-12-29",
+    "status": "scheduled",
+    "statusFa": "زمان‌بندی‌شده"
+   }
+  ]
+ },
+ "governance": {
+  "id": "ascent-ashes-agent-governance-2026",
+  "version": "2.0.0",
+  "title_fa": "دروازهٔ ریسک ۴ سطحی و حکمرانی ۲۰۲۶",
+  "issued": "2026-12-29",
+  "unclassifiedActionPolicy": "fail_closed",
+  "unclassifiedActionFa": "هر اقدام طبقه‌بندی‌نشده به‌صورت fail-closed مسدود می‌شود",
+  "actionsTotal": 49,
+  "tiers": [
+   {
+    "id": "autonomous",
+    "label": "Autonomous",
+    "label_fa": "خودکار",
+    "summary_fa": "تحقیق، تحلیل، هماهنگی و بازرسی داخلی. ایجنت بدون اجازه عمل می‌کند و همه‌چیز ثبت می‌شود.",
+    "examples_fa": [
+     "تحقیق منبع",
+     "راستی‌آزمایی ادعا",
+     "تحلیل",
+     "پیش‌بینی درآمد",
+     "بازرسی سیاست QA-31"
+    ],
+    "agentCount": 12,
+    "actionCount": 12,
+    "requiresApproval": false,
+    "notifiesHuman": false,
+    "irreversible": false,
+    "autoExecute": true,
+    "approvers": []
+   },
+   {
+    "id": "notify",
+    "label": "Notify",
+    "label_fa": "اطلاع‌رسانی",
+    "summary_fa": "تماس‌های بیرونی کم‌ریسک (پاسخ‌های ارگانیک X/یوتیوب، خلاصه‌های روزانه). ایجنت عمل می‌کند و سپس به کاربر خبر می‌دهد؛ سقف نرخ دارد و QA-31 بازرسی می‌کند.",
+    "examples_fa": [
+     "پاسخ‌های ارگانیک X",
+     "پاسخ‌های ارگانیک یوتیوب",
+     "خلاصهٔ روزانه"
+    ],
+    "agentCount": 1,
+    "actionCount": 4,
+    "requiresApproval": false,
+    "notifiesHuman": true,
+    "irreversible": false,
+    "autoExecute": true,
+    "approvers": []
+   },
+   {
+    "id": "draft_confirm",
+    "label": "Draft & Confirm",
+    "label_fa": "پیش‌نویس",
+    "summary_fa": "اسکریپت، قلاب، تامبنیل، تیتر، گویندگی، رندر و بسته‌بندی به‌صورت پیش‌نویس ساخته می‌شوند؛ تا تأیید QA-31 یا انسان نهایی نمی‌شوند.",
+    "examples_fa": [
+     "اسکریپت‌ها",
+     "قلاب‌ها",
+     "تامبنیل‌ها",
+     "تیترها",
+     "رندر",
+     "گویندگی"
+    ],
+    "agentCount": 16,
+    "actionCount": 21,
+    "requiresApproval": true,
+    "notifiesHuman": true,
+    "irreversible": false,
+    "autoExecute": false,
+    "approvers": [
+     "QA-31",
+     "human"
+    ]
+   },
+   {
+    "id": "mandatory_human",
+    "label": "Mandatory Human",
+    "label_fa": "قفل انسانی",
+    "summary_fa": "انتشار برگشت‌ناپذیر و اقدام‌های مالی/MCN بیرونی. هرگز خودکار اجرا نمی‌شود؛ تأیید QA-31 به‌تنهایی کافی نیست و تأیید صریح انسانی لازم است.",
+    "examples_fa": [
+     "انتشار/زمان‌بندی در یوتیوب",
+     "تغییر زندهٔ ویدیو",
+     "هزینهٔ بودجه",
+     "قرارداد اسپانسر/MCN",
+     "تغییر AdSense/پرداخت"
+    ],
+    "agentCount": 3,
+    "actionCount": 12,
+    "requiresApproval": true,
+    "notifiesHuman": true,
+    "irreversible": true,
+    "autoExecute": false,
+    "approvers": [
+     "human"
+    ]
+   }
+  ],
+  "rejection": {
+   "maxRevisionCycles": 2,
+   "onExhausted": "halt_and_archive",
+   "onExhaustedFa": "توقف و بایگانی (halted_archived)",
+   "text_fa": "وقتی QA-31 یا انسان رد می‌کند، دلیل ساختاریافته (ردکننده، کد دلیل، یادداشت، چک‌های ناموفق، اصلاحات لازم) در بریف بازنگری تزریق می‌شود؛ حداکثر ۲ چرخهٔ بازنگری، و رد سوم ⇒ توقف و بایگانی (halted_archived) با publish_allowed=false — هرگز اسلپ منتشر نمی‌شود.",
+   "title_fa": "مسیر رد ساختاریافته",
+   "reasonCodes": [
+    {
+     "code": "fact_unverified",
+     "label_fa": "واقعیت تأییدنشده"
+    },
+    {
+     "code": "hook_weak",
+     "label_fa": "قلاب ضعیف"
+    },
+    {
+     "code": "packaging_weak",
+     "label_fa": "بسته‌بندی ضعیف"
+    },
+    {
+     "code": "originality_low",
+     "label_fa": "اصالت پایین"
+    },
+    {
+     "code": "policy_blocker",
+     "label_fa": "مسدودکنندهٔ سیاست"
+    },
+    {
+     "code": "tone_slop",
+     "label_fa": "لحن اسلپ"
+    },
+    {
+     "code": "technical_defect",
+     "label_fa": "نقص فنی"
+    },
+    {
+     "code": "brand_mismatch",
+     "label_fa": "ناهماهنگی با برند"
+    },
+    {
+     "code": "other",
+     "label_fa": "سایر"
+    }
+   ]
+  },
+  "rubric": {
+   "id": "qa31-weighted-100-v1",
+   "label_fa": "روبریک امتیازدهی ۱۰۰ امتیازی QA-31",
+   "totalPoints": 100,
+   "failClosed": true,
+   "failClosedRule_fa": "هر آمار تأییدنشده یا ادعای بدون پشتوانه داور واقعیت fail-closed را فعال می‌کند و انتشار را فارغ از مجموع امتیاز به‌طور خودکار مسدود می‌کند.",
+   "maxRevisionCycles": 2,
+   "categories": [
+    {
+     "id": "fact_source_verification",
+     "label_fa": "اعتبارسنجی آمار و منابع",
+     "weight": 25,
+     "failClosed": true
+    },
+    {
+     "id": "hook_retention",
+     "label_fa": "قلاب ۳۰ ثانیه و معماری نگهداشت",
+     "weight": 22,
+     "failClosed": false
+    },
+    {
+     "id": "packaging",
+     "label_fa": "تضاد تیتر و تامبنیل / بسته‌بندی",
+     "weight": 20,
+     "failClosed": false
+    },
+    {
+     "id": "originality_voice",
+     "label_fa": "اصالت و لحن انسانی (ضد اسلپ AI)",
+     "weight": 18,
+     "failClosed": false
+    },
+    {
+     "id": "platform_policy",
+     "label_fa": "سیاست و انطباق پلتفرم",
+     "weight": 15,
+     "failClosed": false
+    }
+   ],
+   "thresholds": [
+    {
+     "min": 0,
+     "max_exclusive": 50,
+     "verdict": "reject",
+     "action": "reject_outright"
+    },
+    {
+     "min": 50,
+     "max_exclusive": 70,
+     "verdict": "revise",
+     "action": "revise_max_2_cycles"
+    },
+    {
+     "min": 70,
+     "max_exclusive": 85,
+     "verdict": "approve",
+     "action": "approve"
+    },
+    {
+     "min": 85,
+     "max_exclusive": null,
+     "verdict": "approve",
+     "action": "priority_peak_slot"
+    }
+   ],
+   "thresholds_fa": [
+    "زیر ۵۰ → رد فوری",
+    "۵۰–۶۹ → اصلاح (حداکثر ۲ دور)",
+    "۷۰–۸۴ → تأیید",
+    "۸۵–۱۰۰ → اسلات اوج اولویت"
+   ],
+   "pilots": [
+    {
+     "id": "pilot-01",
+     "code_fa": "پایلوت #۱",
+     "score": 100.0,
+     "max": 100.0
+    },
+    {
+     "id": "pilot-02",
+     "code_fa": "پایلوت #۲",
+     "score": 100.0,
+     "max": 100.0
+    }
+   ]
+  },
+  "approvalLock": {
+   "hashAlgorithm": "sha256",
+   "lockedArtifacts": [
+    "script",
+    "thumbnail",
+    "render"
+   ],
+   "publishRequires": [
+    "qa_31_approval",
+    "human_approval",
+    "all_hashes_match"
+   ],
+   "lockFile": "approval_lock.json",
+   "title_fa": "قفل تأیید SHA-256",
+   "text_fa": "هش SHA-256 سه آرتیفکت «اسکریپت + تامبنیل + رندر» پس از تأیید QA-31 و انسان ثبت می‌شود. اگر هر فایل پس از تأیید تغییر کند، گم شود یا هنوز آماده نباشد، دروازهٔ انتشار خودکار متوقف می‌شود تا بازبینی دوباره انجام شود."
+  },
+  "feedbackLoop": {
+   "windowHours": 48,
+   "platforms": [
+    "youtube",
+    "x"
+   ],
+   "wiredInto": [
+    "SCR-10",
+    "SCR-11",
+    "SCR-12",
+    "SCR-13",
+    "VIS-21",
+    "PUB-23",
+    "GRO-26"
+   ],
+   "title_fa": "حلقهٔ بازخورد بستهٔ ۴۸ ساعته",
+   "text_fa": "۴۸ ساعت پس از انتشار، CTR و نگهداشت یوتیوب و تعامل X ثبت می‌شود؛ بازنده‌ها با علت ریشه‌ای در کتابخانهٔ شکست برچسب می‌خورند و برنده‌ها به لنگر نمونه تبدیل می‌شوند تا اسکریپت‌نویس پیش از نگارش بعدی بخواندشان."
+  }
+ },
+ "feedback": {
+  "updatedAt": "2026-12-29T09:18:49Z",
+  "windowHours": 48,
+  "entries": [
+   {
+    "id": "AF-P01-48H",
+    "packageId": "pilot-01",
+    "packageCode": "پایلوت #۱",
+    "status": "pending_window",
+    "statusFa": "در انتظار پنجرهٔ ۴۸ساعته",
+    "verdict": null
+   },
+   {
+    "id": "AF-P02-48H",
+    "packageId": "pilot-02",
+    "packageCode": "پایلوت #۲",
+    "status": "pending_window",
+    "statusFa": "در انتظار پنجرهٔ ۴۸ساعته",
+    "verdict": null
+   }
+  ],
+  "failureOpenCount": 0,
+  "failureRulesCount": 6,
+  "anchorsCount": 2,
+  "anchors": [
+   {
+    "id": "ANCHOR-P01",
+    "packageId": "pilot-01",
+    "title": "The AI Startup That Turned Down a $10 Billion Valuation",
+    "thumbnailText": "HE SAID NO",
+    "status": "pre_launch"
+   },
+   {
+    "id": "ANCHOR-P02",
+    "packageId": "pilot-02",
+    "title": "Byju's Collapse: From a $22 Billion Valuation to Nothing",
+    "thumbnailText": "22B TO ZERO",
+    "status": "pre_launch"
+   }
+  ],
+  "rules": [
+   {
+    "tag": "packaging_weak_title_thumbnail",
+    "symptom": "CTR below target — people see the thumbnail/title and scroll past",
+    "fix": "Show 3 title options and a 2–4-word thumbnail that never repeats a title word; lead the title with the searchable noun and a number"
+   },
+   {
+    "tag": "hook_weak_or_slow_open",
+    "symptom": "30-second retention below target — viewers leave during the hook",
+    "fix": "Open at second 0 on the contradiction with a $/%/billion stakes number; 55–110 words; open one loop and pay it off at payoff_sec"
+   },
+   {
+    "tag": "mid_script_drag_pacing",
+    "symptom": "Average view duration below target — the middle sags",
+    "fix": "Cut filler words; add a visual or narrative pattern break every 90–120 seconds; end every section on an open question tied to the next beat"
+   },
+   {
+    "tag": "short_hook_weak",
+    "symptom": "Shorts view-through below target — viewers swipe away early",
+    "fix": "Put the strongest stat in the first 2 seconds; one idea per Short; loop the last line back to the first"
+   },
+   {
+    "tag": "x_post_hook_or_timing",
+    "symptom": "X engagement rate below target — posts get impressions but no replies or reposts",
+    "fix": "Lead the X post with the sharpest number or contrast from the script and end with the pinned debate question; post within 60 minutes of release"
+   },
+   {
+    "tag": "x_distribution_reach_low",
+    "symptom": "X impressions below target — distribution did not reach new accounts",
+    "fix": "Execute the capped organic-reply program (value-adding replies under relevant posts, never repetitive links) and quote the episode from a fresh angle"
+   }
+  ],
+  "targets": {
+   "ctr_min_pct": 6.0,
+   "thirty_sec_retention_min_pct": 70.0,
+   "average_view_duration_min_pct": 45.0,
+   "shorts_view_through_min_pct": 60.0,
+   "x_min_engagement_rate_pct": 1.5,
+   "x_min_impressions": 2000.0
+  }
+ },
+ "episodes": [
+  {
+   "id": "pilot-01",
+   "code": "پایلوت #۱",
+   "title": "استارتاپ هوش مصنوعی که ارزش‌گذاری ۱۰ میلیارد دلاری را رد کرد",
+   "subject": "Magic AI",
+   "status": "scheduled",
+   "format": "بلند ۱۱:۰۰ + شورتس ۰:۵۲",
+   "publishDate": "2026-12-29",
+   "publishTime": "16:00",
+   "publishTz": "Asia/Tehran",
+   "longUrl": "https://youtu.be/6bFp60-skwA",
+   "shortUrl": "https://youtube.com/shorts/BAHc5rpsPfY",
+   "shortTime": "20:30",
+   "thumb": "pilot-01-thumbnail.jpg",
+   "thesis": "رد پیشنهاد ارزش‌گذاری ۱۰ میلیارد دلاری توسط Magic یک بازقیمت‌گذاری بود: وقتی هم‌ترازی به خطری در سطح هیئت‌مدیره تبدیل شد، دارایی کمیاب دیگر «توانایی خام» نبود، بلکه «شاهد اینکه سیستم همان کاری را می‌کند که به آن گفته شده» بود.",
+   "notes": "زمان‌بندی‌شده برای ۲۹ دسامبر ۲۰۲۶ · ۱۶:۰۰ تهران (بلند) و ۲۰:۳۰ تهران (شورتس) · QA-31 ۱۵/۱۵ · انطباق ۱۰۰٪ · اثرانگشت 560e013fa9c84a3e · روبریک ۱۰۰/۱۰۰ (اسلات اوج) · قفل هش SHA-256: اسکریپت/تامبنیل/رندر قفل — دروازهٔ انتشار: متوقف (در انتظار تأیید انسانی).",
+   "stages": {
+    "research": true,
+    "script": true,
+    "qa": true,
+    "render": true,
+    "upload": true,
+    "xpromo": false
+   },
+   "qa": {
+    "YT-01": true,
+    "YT-02": true,
+    "YT-03": true,
+    "YT-04": true,
+    "YT-05": true,
+    "YT-06": true,
+    "YT-07": true,
+    "YT-08": true,
+    "YT-09": true,
+    "YT-10": true,
+    "YT-11": true,
+    "YT-12": true,
+    "YT-13": true,
+    "YT-14": true,
+    "YT-15": true
+   },
+   "locked": true,
+   "score": 100.0,
+   "maxScore": 100.0,
+   "rubricVerdict": "approve",
+   "rubricAction": "priority_peak_slot",
+   "priorityPeakSlot": true,
+   "failClosedTriggered": false,
+   "checksPassed": 15,
+   "checksTotal": 15,
+   "artifacts": [
+    32,
+    32
+   ],
+   "compliance": 100.0,
+   "fingerprint": "560e013fa9c84a3e",
+   "factJudge": {
+    "blocked": false,
+    "claimsChecked": 16,
+    "statsChecked": 14,
+    "verdict": "clear"
+   },
+   "rubricCategories": [
+    {
+     "id": "fact_source_verification",
+     "label_fa": "اعتبارسنجی آمار و منابع",
+     "weight": 25.0,
+     "earned": 25.0,
+     "ratio": 1.0,
+     "criteria_passed": 4,
+     "criteria_total": 4,
+     "failed_closed": true
+    },
+    {
+     "id": "hook_retention",
+     "label_fa": "قلاب ۳۰ ثانیه و معماری نگهداشت",
+     "weight": 22.0,
+     "earned": 22.0,
+     "ratio": 1.0,
+     "criteria_passed": 5,
+     "criteria_total": 5,
+     "failed_closed": false
+    },
+    {
+     "id": "packaging",
+     "label_fa": "تضاد تیتر و تامبنیل / بسته‌بندی",
+     "weight": 20.0,
+     "earned": 20.0,
+     "ratio": 1.0,
+     "criteria_passed": 4,
+     "criteria_total": 4,
+     "failed_closed": false
+    },
+    {
+     "id": "originality_voice",
+     "label_fa": "اصالت و لحن انسانی (ضد اسلپ AI)",
+     "weight": 18.0,
+     "earned": 18.0,
+     "ratio": 1.0,
+     "criteria_passed": 5,
+     "criteria_total": 5,
+     "failed_closed": false
+    },
+    {
+     "id": "platform_policy",
+     "label_fa": "سیاست و انطباق پلتفرم",
+     "weight": 15.0,
+     "earned": 15.0,
+     "ratio": 1.0,
+     "criteria_passed": 5,
+     "criteria_total": 5,
+     "failed_closed": false
+    }
+   ],
+   "lock": {
+    "exists": true,
+    "hashAlgorithm": "sha256",
+    "lockedAt": "2026-12-29T09:19:52Z",
+    "qa31Approved": true,
+    "humanApproved": false,
+    "publishGate": "halted",
+    "publishGateFa": "متوقف",
+    "reasons": [
+     "awaiting_human_approval"
+    ],
+    "reasonsFa": [
+     "در انتظار تأیید انسانی"
+    ],
+    "pendingArtifacts": [],
+    "changedArtifacts": [],
+    "requiresReReview": false,
+    "artifacts": [
+     {
+      "key": "script",
+      "label_fa": "اسکریپت",
+      "state": "locked",
+      "state_fa": "قفل‌شده",
+      "match": null,
+      "sha256_short": "6d340eb41158"
+     },
+     {
+      "key": "thumbnail",
+      "label_fa": "تامبنیل",
+      "state": "locked",
+      "state_fa": "قفل‌شده",
+      "match": null,
+      "sha256_short": "4c96b0e1d27d"
+     },
+     {
+      "key": "render",
+      "label_fa": "رندر",
+      "state": "locked",
+      "state_fa": "قفل‌شده",
+      "match": null,
+      "sha256_short": "9db74edf1f74"
+     }
+    ]
+   }
+  },
+  {
+   "id": "pilot-02",
+   "code": "پایلوت #۲",
+   "title": "از ۲۲ میلیارد دلار تا صفر: سقوط Byju's و حکم زندان ۲۰۲۶",
+   "subject": "Byju's",
+   "status": "ready",
+   "format": "بلند ۱۲:۰۰ + ۲ شورتس",
+   "publishDate": "2027-01-04",
+   "publishTime": "17:00",
+   "publishTz": "America/New_York",
+   "longUrl": "",
+   "shortUrl": "",
+   "shortTime": "",
+   "thumb": "pilot-02-thumbnail.jpg",
+   "thesis": "Byju's آینده را فروخت تا امروز را بپردازد: کارمزدهای پیش‌پرداخت به جای درآمد ثبت می‌شد، درآمد ۲۲ میلیارد دلار قیمت خورد و بدهی صرف خریدهای ۲٫۵ میلیارد دلاری شد — تا وقتی که دیگر کاغذها نرسیدند.",
+   "notes": "پکیج آماده · رندر متوقف (پس از بازبینی پایلوت #۱) · QA-31 ۱۵/۱۵ · ۳۲/۳۲ آرتیفکت · اثرانگشت f349ceb79569a22d · روبریک ۱۰۰/۱۰۰ · رندر هنوز قفل نشده · در انتظار تأیید انسانی.",
+   "stages": {
+    "research": true,
+    "script": true,
+    "qa": true,
+    "render": false,
+    "upload": false,
+    "xpromo": false
+   },
+   "qa": {
+    "YT-01": true,
+    "YT-02": true,
+    "YT-03": true,
+    "YT-04": true,
+    "YT-05": true,
+    "YT-06": true,
+    "YT-07": true,
+    "YT-08": true,
+    "YT-09": true,
+    "YT-10": true,
+    "YT-11": true,
+    "YT-12": true,
+    "YT-13": true,
+    "YT-14": true,
+    "YT-15": true
+   },
+   "locked": false,
+   "score": 100.0,
+   "maxScore": 100.0,
+   "rubricVerdict": "approve",
+   "rubricAction": "priority_peak_slot",
+   "priorityPeakSlot": true,
+   "failClosedTriggered": false,
+   "checksPassed": 15,
+   "checksTotal": 15,
+   "artifacts": [
+    32,
+    32
+   ],
+   "compliance": 100.0,
+   "fingerprint": "f349ceb79569a22d",
+   "factJudge": {
+    "blocked": false,
+    "claimsChecked": 33,
+    "statsChecked": 53,
+    "verdict": "clear"
+   },
+   "rubricCategories": [
+    {
+     "id": "fact_source_verification",
+     "label_fa": "اعتبارسنجی آمار و منابع",
+     "weight": 25.0,
+     "earned": 25.0,
+     "ratio": 1.0,
+     "criteria_passed": 4,
+     "criteria_total": 4,
+     "failed_closed": true
+    },
+    {
+     "id": "hook_retention",
+     "label_fa": "قلاب ۳۰ ثانیه و معماری نگهداشت",
+     "weight": 22.0,
+     "earned": 22.0,
+     "ratio": 1.0,
+     "criteria_passed": 5,
+     "criteria_total": 5,
+     "failed_closed": false
+    },
+    {
+     "id": "packaging",
+     "label_fa": "تضاد تیتر و تامبنیل / بسته‌بندی",
+     "weight": 20.0,
+     "earned": 20.0,
+     "ratio": 1.0,
+     "criteria_passed": 4,
+     "criteria_total": 4,
+     "failed_closed": false
+    },
+    {
+     "id": "originality_voice",
+     "label_fa": "اصالت و لحن انسانی (ضد اسلپ AI)",
+     "weight": 18.0,
+     "earned": 18.0,
+     "ratio": 1.0,
+     "criteria_passed": 5,
+     "criteria_total": 5,
+     "failed_closed": false
+    },
+    {
+     "id": "platform_policy",
+     "label_fa": "سیاست و انطباق پلتفرم",
+     "weight": 15.0,
+     "earned": 15.0,
+     "ratio": 1.0,
+     "criteria_passed": 5,
+     "criteria_total": 5,
+     "failed_closed": false
+    }
+   ],
+   "lock": {
+    "exists": true,
+    "hashAlgorithm": "sha256",
+    "lockedAt": "2026-12-29T09:20:04Z",
+    "qa31Approved": true,
+    "humanApproved": false,
+    "publishGate": "halted",
+    "publishGateFa": "متوقف",
+    "reasons": [
+     "artifact_pending:render",
+     "awaiting_human_approval"
+    ],
+    "reasonsFa": [
+     "رندر هنوز قفل نشده",
+     "در انتظار تأیید انسانی"
+    ],
+    "pendingArtifacts": [
+     "render"
+    ],
+    "changedArtifacts": [],
+    "requiresReReview": false,
+    "artifacts": [
+     {
+      "key": "script",
+      "label_fa": "اسکریپت",
+      "state": "locked",
+      "state_fa": "قفل‌شده",
+      "match": null,
+      "sha256_short": "42f8d7f8109c"
+     },
+     {
+      "key": "thumbnail",
+      "label_fa": "تامبنیل",
+      "state": "locked",
+      "state_fa": "قفل‌شده",
+      "match": null,
+      "sha256_short": "1825ce38c18d"
+     },
+     {
+      "key": "render",
+      "label_fa": "رندر",
+      "state": "pending",
+      "state_fa": "در انتظار",
+      "match": null,
+      "sha256_short": ""
+     }
+    ]
+   }
+  },
+  {
+   "id": "pilot-03",
+   "code": "پایلوت #۳",
+   "title": "استارتاپ Vibe-Coding که پیش از پایان سال، مسیر رشدش تمام شد",
+   "subject": "Rocket (DhiWise)",
+   "status": "queued",
+   "format": "بلند ۱۰–۱۲ دقیقه + ۱ شورتس",
+   "publishDate": "",
+   "publishTime": "",
+   "publishTz": "Asia/Tehran",
+   "longUrl": "",
+   "shortUrl": "",
+   "shortTime": "",
+   "thumb": "",
+   "thesis": "وقتی آزمایشگاه‌های مدل ابزارهای کدنویسی خودشان را عرضه کنند، درآمد لایهٔ واسط عددی است که دیگری تعیین می‌کند: درخواست ۵۰۰ میلیون دلاری، ادعای درآمد ۶۰ میلیون دلاری و گزارش بازرسی EY که عدد واقعی را تک‌رقمیِ میلیونی گذاشت.",
+   "notes": "در صف · هدف حلقهٔ تماشای پیاپی از پایلوت #۲ · منابع: Fortune (۱۲ دسامبر ۲۰۲۶)، TechCrunch (۲۹ نوامبر ۲۰۲۶)، The Ken (۱۴ دسامبر ۲۰۲۶)، Moneycontrol (نوامبر ۲۰۲۶) · ادعاهای تورم درآمد مورد اختلاف — با انتساب و ثبت پاسخ Rocket.",
+   "stages": {
+    "research": false,
+    "script": false,
+    "qa": false,
+    "render": false,
+    "upload": false,
+    "xpromo": false
+   },
+   "qa": {
+    "YT-01": false,
+    "YT-02": false,
+    "YT-03": false,
+    "YT-04": false,
+    "YT-05": false,
+    "YT-06": false,
+    "YT-07": false,
+    "YT-08": false,
+    "YT-09": false,
+    "YT-10": false,
+    "YT-11": false,
+    "YT-12": false,
+    "YT-13": false,
+    "YT-14": false,
+    "YT-15": false
+   },
+   "locked": false,
+   "score": null,
+   "maxScore": 100,
+   "rubricVerdict": null,
+   "rubricAction": null,
+   "priorityPeakSlot": false,
+   "failClosedTriggered": false,
+   "checksPassed": 0,
+   "checksTotal": 15,
+   "artifacts": [
+    0,
+    32
+   ],
+   "compliance": null,
+   "fingerprint": null,
+   "factJudge": null,
+   "rubricCategories": [],
+   "lock": {
+    "exists": false
+   }
+  },
+  {
+   "id": "idea-flawless",
+   "code": "ایده · A",
+   "title": "فیلم هوش مصنوعی ۱۰۰ میلیون دلاری هالیوود که در اکتبر بسته شد",
+   "subject": "Flawless AI",
+   "status": "idea",
+   "format": "مستند بلند",
+   "publishDate": "",
+   "publishTime": "",
+   "publishTz": "Asia/Tehran",
+   "longUrl": "",
+   "shortUrl": "",
+   "shortTime": "",
+   "thumb": "",
+   "thesis": "یک شرکت می‌تواند در فناوری درست باشد — تأیید SAG-AFTRA و تحسین Time — و باز هم روی اقتصاد واحد بمیرد: ۱٫۹ میلیون دلار فروش در برابر ۱۲٫۲ میلیون دلار زیان در نیمهٔ اول ۲۰۲۶.",
+   "notes": "در حال تحقیق · منبع: Deadline (۲۲ دسامبر ۲۰۲۶) · ادعاهای کشمکش هیئت‌مدیره مورد اعتراض ACG — با انتساب و درج پاسخ ACG.",
+   "stages": {
+    "research": false,
+    "script": false,
+    "qa": false,
+    "render": false,
+    "upload": false,
+    "xpromo": false
+   },
+   "qa": {
+    "YT-01": false,
+    "YT-02": false,
+    "YT-03": false,
+    "YT-04": false,
+    "YT-05": false,
+    "YT-06": false,
+    "YT-07": false,
+    "YT-08": false,
+    "YT-09": false,
+    "YT-10": false,
+    "YT-11": false,
+    "YT-12": false,
+    "YT-13": false,
+    "YT-14": false,
+    "YT-15": false
+   },
+   "locked": false,
+   "score": null,
+   "maxScore": 100,
+   "rubricVerdict": null,
+   "rubricAction": null,
+   "priorityPeakSlot": false,
+   "failClosedTriggered": false,
+   "checksPassed": 0,
+   "checksTotal": 15,
+   "artifacts": [
+    0,
+    32
+   ],
+   "compliance": null,
+   "fingerprint": null,
+   "factJudge": null,
+   "rubricCategories": [],
+   "lock": {
+    "exists": false
+   }
+  },
+  {
+   "id": "idea-flash",
+   "code": "ایده · B",
+   "title": "شرط‌بندی تجارت ایجنت‌محور هند: خاموشی Flash AI",
+   "subject": "Flash AI",
+   "status": "idea",
+   "format": "بلند ۸–۹ دقیقه",
+   "publishDate": "",
+   "publishTime": "",
+   "publishTz": "Asia/Tehran",
+   "longUrl": "",
+   "shortUrl": "",
+   "shortTime": "",
+   "thumb": "",
+   "thesis": "درست بودن دربارهٔ مقصد یک بازار با ساختن کسب‌وکاری که به‌قدر کافی زنده بماند تا به آنجا برسد فرق دارد. سیزده میلیون کاربر، بیش از ۱۰۰ میلیون سفارش — و خاموشی در دسامبر ۲۰۲۶.",
+   "notes": "در حال تحقیق · منبع: Inc42 (۲۱ دسامبر ۲۰۲۶) + پست لینکدین بنیان‌گذار · بدون ادعای تخلف.",
+   "stages": {
+    "research": false,
+    "script": false,
+    "qa": false,
+    "render": false,
+    "upload": false,
+    "xpromo": false
+   },
+   "qa": {
+    "YT-01": false,
+    "YT-02": false,
+    "YT-03": false,
+    "YT-04": false,
+    "YT-05": false,
+    "YT-06": false,
+    "YT-07": false,
+    "YT-08": false,
+    "YT-09": false,
+    "YT-10": false,
+    "YT-11": false,
+    "YT-12": false,
+    "YT-13": false,
+    "YT-14": false,
+    "YT-15": false
+   },
+   "locked": false,
+   "score": null,
+   "maxScore": 100,
+   "rubricVerdict": null,
+   "rubricAction": null,
+   "priorityPeakSlot": false,
+   "failClosedTriggered": false,
+   "checksPassed": 0,
+   "checksTotal": 15,
+   "artifacts": [
+    0,
+    32
+   ],
+   "compliance": null,
+   "fingerprint": null,
+   "factJudge": null,
+   "rubricCategories": [],
+   "lock": {
+    "exists": false
+   }
+  },
+  {
+   "id": "idea-10b",
+   "code": "ایده · C",
+   "title": "ارزش‌گذاری ۱۰ میلیارد دلاری واقعاً چیست (نه یک چک)",
+   "subject": "تحلیل همیشه‌سبز",
+   "status": "idea",
+   "format": "بلند ۸–۱۰ دقیقه",
+   "publishDate": "",
+   "publishTime": "",
+   "publishTz": "Asia/Tehran",
+   "longUrl": "",
+   "shortUrl": "",
+   "shortTime": "",
+   "thumb": "",
+   "thesis": "ارزش‌گذاری تیتر خبری قیمتی روی یک آینده است، نه پول در بانک. تفاوت میان پیشنهاد، سرمایه‌گذاری و ارزش‌گذاری ۱۰ میلیارد دلاری تعیین می‌کند بنیان‌گذار واقعاً چه چیزی را واگذار کرده است.",
+   "notes": "تحلیل همیشه‌سبز در صف — وزنهٔ تحلیل هوشمندانه در برابر قطعه‌های خبری؛ مستقیماً به پایلوت #۱ وصل می‌شود.",
+   "stages": {
+    "research": false,
+    "script": false,
+    "qa": false,
+    "render": false,
+    "upload": false,
+    "xpromo": false
+   },
+   "qa": {
+    "YT-01": false,
+    "YT-02": false,
+    "YT-03": false,
+    "YT-04": false,
+    "YT-05": false,
+    "YT-06": false,
+    "YT-07": false,
+    "YT-08": false,
+    "YT-09": false,
+    "YT-10": false,
+    "YT-11": false,
+    "YT-12": false,
+    "YT-13": false,
+    "YT-14": false,
+    "YT-15": false
+   },
+   "locked": false,
+   "score": null,
+   "maxScore": 100,
+   "rubricVerdict": null,
+   "rubricAction": null,
+   "priorityPeakSlot": false,
+   "failClosedTriggered": false,
+   "checksPassed": 0,
+   "checksTotal": 15,
+   "artifacts": [
+    0,
+    32
+   ],
+   "compliance": null,
+   "fingerprint": null,
+   "factJudge": null,
+   "rubricCategories": [],
+   "lock": {
+    "exists": false
+   }
+  }
+ ],
+ "automations": [
+  {
+   "name": "🐦-انتشار-پست-معرفی-اپیزود-اول-در-x",
+   "title": "🐦 انتشار پست معرفی اپیزود اول در X",
+   "kind": "once",
+   "kindFa": "یک‌باره",
+   "at": "16:15",
+   "date": "2026-12-29",
+   "every": null,
+   "scheduleFa": "یک‌باره · ۲۰۲۶-۱۲-۲۹ ساعت ۱۶:۱۵",
+   "nextRunAt": "2026-12-29T12:46:00Z",
+   "lastRunAt": null,
+   "active": true
+  },
+  {
+   "name": "📣-رشد-و-تعامل-روزانه-x-و-یوتیوب",
+   "title": "📣 رشد و تعامل روزانه X و یوتیوب",
+   "kind": "daily",
+   "kindFa": "روزانه",
+   "at": "17:30",
+   "date": null,
+   "every": null,
+   "scheduleFa": "روزانه · ساعت ۱۷:۳۰",
+   "nextRunAt": "2026-12-29T14:01:00Z",
+   "lastRunAt": null,
+   "active": true
+  },
+  {
+   "name": "🎬-تولید-و-انتشار-یک-روز-در-میان",
+   "title": "🎬 تولید و انتشار یک روز در میان",
+   "kind": "interval",
+   "kindFa": "هر ۴۸ ساعت",
+   "at": null,
+   "date": null,
+   "every": "48h",
+   "scheduleFa": "هر ۴۸ ساعت",
+   "nextRunAt": "2026-12-31T02:36:38.702399Z",
+   "lastRunAt": null,
+   "active": true
+  }
+ ],
+ "logs": [
+  {
+   "at": "2026-12-29T13:30:00+03:30",
+   "kind": "schedule",
+   "kindFa": "برنامهٔ امروز",
+   "text": "امروز ۲۰:۳۰ تهران — انتشار شورتس پایلوت #۱ (Magic AI) · youtube.com/shorts/BAHc5rpsPfY"
+  },
+  {
+   "at": "2026-12-29T13:00:00+03:30",
+   "kind": "schedule",
+   "kindFa": "برنامهٔ امروز",
+   "text": "امروز ۱۶:۱۵ تهران — پست معرفی اپیزود اول در X (@AscentAndAshes)"
+  },
+  {
+   "at": "2026-12-29T12:30:00+03:30",
+   "kind": "schedule",
+   "kindFa": "برنامهٔ امروز",
+   "text": "امروز ۱۶:۰۰ تهران — انتشار ویدیوی بلند پایلوت #۱ (Magic AI) · youtu.be/6bFp60-skwA"
+  },
+  {
+   "at": "2026-12-29T09:24:32Z",
+   "kind": "pipeline",
+   "kindFa": "پایپ‌لاین",
+   "text": "پکیج پایلوت #۲ ساخته شد — حکم: ready_for_production · اثرانگشت f349ceb79569a22d"
+  },
+  {
+   "at": "2026-12-29T09:24:31Z",
+   "kind": "pipeline",
+   "kindFa": "پایپ‌لاین",
+   "text": "پکیج پایلوت #۱ ساخته شد — حکم: ready_for_production · اثرانگشت 560e013fa9c84a3e"
+  },
+  {
+   "at": "2026-12-29T09:20:04Z",
+   "kind": "lock",
+   "kindFa": "قفل هش",
+   "text": "قفل هش SHA-256 پایلوت #۲ ثبت شد — در انتظار تأیید انسانی؛ دروازهٔ انتشار: متوقف"
+  },
+  {
+   "at": "2026-12-29T09:19:52Z",
+   "kind": "lock",
+   "kindFa": "قفل هش",
+   "text": "قفل هش SHA-256 پایلوت #۱ ثبت شد — در انتظار تأیید انسانی؛ دروازهٔ انتشار: متوقف"
+  },
+  {
+   "at": "2026-12-29T09:18:49Z",
+   "kind": "feedback",
+   "kindFa": "بازخورد ۴۸ساعته",
+   "text": "حلقهٔ بازخورد بستهٔ ۴۸ساعته به‌روز شد — پایلوت #۱ و #۲ در انتظار پنجرهٔ ۴۸ساعته"
+  },
+  {
+   "at": "2026-12-29T09:18:00Z",
+   "kind": "governance",
+   "kindFa": "حکمرانی",
+   "text": "معماری ۲۰۲۶ فعال شد: دروازهٔ ۴ سطحی ریسک (خودکار ۱۲ · اطلاع‌رسانی ۱ · پیش‌نویس ۱۶ · قفل انسانی ۳)، روبریک ۱۰۰ امتیازی QA-31، قفل هش SHA-256 و حلقهٔ بازخورد ۴۸ساعته"
+  }
+ ],
+ "meta": {
+  "agentsCount": 32,
+  "departmentsCount": 6,
+  "testsCount": 65,
+  "pipelineRuns": 2,
+  "liveStateFile": "public/data/live-state.json",
+  "howToUpdate": "ویرایش public/data/live-state.json در مخزن GitHub — اپ در هر بار باز شدن همان را می‌خواند."
+ }
+}
