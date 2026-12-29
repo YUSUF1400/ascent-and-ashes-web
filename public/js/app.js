@@ -1,48 +1,66 @@
 /* ==========================================================================
-   Ascent & Ashes — Studio HQ · app.js
-   Zero-dependency static SPA · localStorage state · JSON export/import
+   Ascent & Ashes — استودیو HQ · app.js  (نسخهٔ فارسی ۲۰۲۶ · RTL)
+   SPA استاتیک بدون وابستگی · وضعیت محلی localStorage · پل دادهٔ زنده
+   data/live-state.json · خروجی/ورودی JSON
    ========================================================================== */
 (function () {
   'use strict';
 
   var DATA = window.AA_DATA;
-  var STORAGE_KEY = 'ascent-ashes-state-v1';
+  var STORAGE_KEY = 'ascent-ashes-state-v2';
   var STATE_FILE = 'ascent-ashes-state.json';
-  var APP_VERSION = '1.0.0';
+  var APP_VERSION = '2.0.0';
 
   /* ------------------------------------------------------------------ utils */
+  var FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
+  function fa(s) {
+    return String(s == null ? '' : s).replace(/\d/g, function (d) { return FA_DIGITS[Number(d)]; });
+  }
+  function num(n) {
+    var v = Number(n || 0);
+    try { return v.toLocaleString('fa-IR'); } catch (e) { return fa(v.toLocaleString('en-US')); }
+  }
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
-  function num(n) { return Number(n || 0).toLocaleString('en-US'); }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function pct(v, t) { if (!t) return 0; return Math.max(0, Math.min(100, (Number(v || 0) / t) * 100)); }
   function uid(prefix) { return prefix + '-' + Math.random().toString(36).slice(2, 8); }
   function nowIso() { return new Date().toISOString(); }
+  function faTime(t) { return t ? fa(t) : '—'; }
+
+  function fmtDate(iso) {
+    if (!iso) return '—';
+    try {
+      var d = new Date(iso + 'T12:00:00Z');
+      if (isNaN(d.getTime())) return fa(iso);
+      return new Intl.DateTimeFormat('fa-IR-u-ca-persian', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(d);
+    } catch (e) { return fa(iso); }
+  }
+  function fmtDateShort(iso) {
+    if (!iso) return '—';
+    try {
+      var d = new Date(iso + 'T12:00:00Z');
+      if (isNaN(d.getTime())) return fa(iso);
+      return new Intl.DateTimeFormat('fa-IR-u-ca-persian', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(d);
+    } catch (e) { return fa(iso); }
+  }
   function shortTime(iso) {
     if (!iso) return '—';
     try {
       var d = new Date(iso);
-      return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) + ' · ' +
-        d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) + ' UTC';
-    } catch (e) { return iso; }
+      if (isNaN(d.getTime())) return fa(iso);
+      return new Intl.DateTimeFormat('fa-IR', {
+        day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Tehran'
+      }).format(d);
+    } catch (e) { return fa(String(iso).slice(0, 16).replace('T', ' ')); }
   }
   function addDaysIso(iso, days) {
     var d = new Date(iso + 'T12:00:00Z');
     d.setUTCDate(d.getUTCDate() + days);
     return d.toISOString().slice(0, 10);
-  }
-  function fmtDate(iso) {
-    if (!iso) return '—';
-    var d = new Date(iso + 'T12:00:00Z');
-    return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
-  }
-  function fmtDateShort(iso) {
-    if (!iso) return '—';
-    var d = new Date(iso + 'T12:00:00Z');
-    return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
   }
   function mergeDeep(base, extra) {
     if (Array.isArray(base)) return Array.isArray(extra) ? extra : base;
@@ -66,25 +84,32 @@
   DATA.checks.forEach(function (c) { CHECKS_BY_ID[c.id] = c; });
 
   var STAGES = [
-    { id: 'research', label: 'Research' },
-    { id: 'script', label: 'Script' },
+    { id: 'research', label: 'تحقیق' },
+    { id: 'script', label: 'اسکریپت' },
     { id: 'qa', label: 'QA-31' },
-    { id: 'render', label: 'Render' },
-    { id: 'upload', label: 'Upload' },
-    { id: 'xpromo', label: 'X Promo' }
+    { id: 'render', label: 'رندر' },
+    { id: 'upload', label: 'آپلود' },
+    { id: 'xpromo', label: 'تبلیغ X' }
   ];
 
   var STATUS = {
-    scheduled: { label: 'Scheduled', color: 'green' },
-    ready: { label: 'Package Ready', color: 'gold' },
-    queued: { label: 'Queued', color: 'ember' },
-    idea: { label: 'Idea', color: 'muted' },
-    published: { label: 'Published', color: 'violet' }
+    scheduled: { label: 'زمان‌بندی‌شده', color: 'green' },
+    ready: { label: 'پکیج آماده', color: 'gold' },
+    queued: { label: 'در صف', color: 'ember' },
+    idea: { label: 'ایده', color: 'muted' },
+    published: { label: 'منتشرشده', color: 'violet' }
   };
   var KANBAN_COLS = ['scheduled', 'ready', 'queued', 'idea', 'published'];
 
+  var TIER_COLOR = { autonomous: 'green', notify: 'steel', draft_confirm: 'gold', mandatory_human: 'red' };
+  var TIER_LABEL = { autonomous: 'خودکار', notify: 'اطلاع‌رسانی', draft_confirm: 'پیش‌نویس', mandatory_human: 'قفل انسانی' };
+  function rebuildTierLabels() {
+    (DATA.tiers || []).forEach(function (t) { TIER_LABEL[t.id] = t.label_fa || TIER_LABEL[t.id]; });
+  }
+  rebuildTierLabels();
+
   var TZ_OFFSET = { 'Asia/Tehran': '+03:30', 'America/New_York': '-05:00', 'UTC': '+00:00' };
-  var TZ_LABEL = { 'Asia/Tehran': 'Tehran', 'America/New_York': 'ET', 'UTC': 'UTC' };
+  var TZ_LABEL = { 'Asia/Tehran': 'تهران', 'America/New_York': 'ET', 'UTC': 'UTC' };
 
   function toUtcMs(dateStr, timeStr, tz) {
     if (!dateStr || !timeStr) return null;
@@ -116,7 +141,9 @@
     arrow: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
     search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>',
     download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>',
-    upload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17V5m0 0l-4 4m4-4l4 4M4 19h16"/></svg>'
+    upload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17V5m0 0l-4 4m4-4l4 4M4 19h16"/></svg>',
+    refresh: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 10-2.3 6.3M20 5v6h-6"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>'
   };
 
   /* ------------------------------------------------------------------ state */
@@ -129,7 +156,7 @@
       return ep;
     });
     return {
-      version: 1,
+      version: 2,
       app: 'ascent-and-ashes-web',
       savedAt: nowIso(),
       kpis: { subscribers: 0, watchHours: 0, shortsViews: 0, videosPublished: 0, xFollowers: 0 },
@@ -148,7 +175,8 @@
         ledger: []
       },
       sync: { lastExportAt: null, lastImportAt: null, lastCommandAt: null, log: [] },
-      ui: { pipelineView: 'kanban', roadmapWeek: 1, qaEpisode: 'pilot-01' }
+      ui: { pipelineView: 'kanban', roadmapWeek: 1, qaEpisode: 'pilot-01' },
+      live: { stamp: '', source: 'fallback', fetchedAt: null }
     };
   }
 
@@ -159,7 +187,6 @@
       if (!raw) return base;
       var parsed = JSON.parse(raw);
       var merged = mergeDeep(base, parsed);
-      // normalise dynamic maps that mergeDeep would keep from base arrays
       if (!Array.isArray(merged.episodes) || !merged.episodes.length) merged.episodes = base.episodes;
       merged.episodes.forEach(function (ep) {
         ep.qa = ep.qa || {};
@@ -175,10 +202,12 @@
   }
 
   var state = loadState();
+
   // transient UI (not persisted)
   var ui = {
     agentSearch: '',
     agentDept: 'all',
+    agentTier: 'all',
     agentLeadsOnly: false,
     agentVetoOnly: false,
     kpiEdit: false,
@@ -192,12 +221,132 @@
   function save() {
     state.savedAt = nowIso();
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
-    catch (e) { toast('Could not save to localStorage: ' + e.message, true); }
+    catch (e) { toast('ذخیره‌سازی محلی ممکن نشد: ' + e.message, true); }
   }
   function commit(rerender) { save(); if (rerender !== false) render(); }
 
+  /* ------------------------------------------------------------------ live-state bridge */
+  var LIVE = {
+    source: 'fallback',   // 'network' | 'fallback'
+    fetchedAt: null,
+    data: DATA.liveFallback || null,
+    error: null
+  };
+
+  function applyLivePayload(payload, source) {
+    if (!payload || typeof payload !== 'object') return false;
+    LIVE.data = payload;
+    LIVE.source = source;
+    LIVE.fetchedAt = nowIso();
+    LIVE.error = null;
+
+    if (payload.governance) {
+      DATA.governance = payload.governance;
+      if (Array.isArray(payload.governance.tiers)) DATA.tiers = payload.governance.tiers;
+      if (payload.governance.rubric) DATA.rubric = payload.governance.rubric;
+      if (payload.governance.approvalLock) DATA.approvalLock = payload.governance.approvalLock;
+      if (payload.governance.feedbackLoop) DATA.feedbackLoop = payload.governance.feedbackLoop;
+      rebuildTierLabels();
+    }
+    if (payload.feedback) DATA.feedback = payload.feedback;
+    if (payload.today) DATA.today = payload.today;
+    if (payload.automations) DATA.automations = payload.automations;
+    if (payload.logs) DATA.logs = payload.logs;
+
+    var stamp = String(payload.generated_at || '');
+    var alreadyApplied = state.live && state.live.stamp === stamp && stamp !== '';
+    // on boot the bundled fallback only refreshes metadata; it never overwrites local state when a live stamp already exists
+    var keepLocalState = source === 'fallback' && state.live && state.live.stamp;
+    if (!alreadyApplied && !keepLocalState) {
+      if (payload.kpis && typeof payload.kpis === 'object') {
+        Object.keys(state.kpis).forEach(function (k) {
+          if (typeof payload.kpis[k] === 'number') state.kpis[k] = payload.kpis[k];
+        });
+      }
+      if (Array.isArray(payload.episodes)) {
+        payload.episodes.forEach(function (liveEp) {
+          var ep = getEp(liveEp.id);
+          if (!ep) return;
+          ['title', 'subject', 'status', 'format', 'publishDate', 'publishTime', 'publishTz', 'longUrl', 'shortUrl',
+            'shortTime', 'thumb', 'thesis', 'notes', 'score', 'maxScore', 'rubricVerdict', 'rubricAction',
+            'priorityPeakSlot', 'failClosedTriggered', 'checksPassed', 'checksTotal', 'artifacts', 'compliance',
+            'fingerprint', 'factJudge', 'rubricCategories', 'lock'].forEach(function (k) {
+            if (liveEp[k] !== undefined) ep[k] = clone(liveEp[k]);
+          });
+          if (liveEp.qa && typeof liveEp.qa === 'object') {
+            DATA.checks.forEach(function (c) { if (typeof liveEp.qa[c.id] === 'boolean') ep.qa[c.id] = liveEp.qa[c.id]; });
+          }
+          if (liveEp.stages && typeof liveEp.stages === 'object') {
+            STAGES.forEach(function (s) { if (typeof liveEp.stages[s.id] === 'boolean') ep.stages[s.id] = liveEp.stages[s.id]; });
+          }
+          if (typeof liveEp.locked === 'boolean') ep.locked = liveEp.locked;
+        });
+      }
+      state.live = {
+        stamp: stamp,
+        source: source,
+        fetchedAt: nowIso()
+      };
+      save();
+    } else {
+      if (state.live) {
+        state.live.source = source;
+        state.live.fetchedAt = nowIso();
+      }
+    }
+    return true;
+  }
+
+  function updateSourcePill() {
+    var pill = document.getElementById('source-pill');
+    var txt = document.getElementById('source-text');
+    if (!pill || !txt) return;
+    pill.classList.remove('warn', 'bad', 'live');
+    if (LIVE.source === 'network') {
+      txt.textContent = 'دادهٔ زنده';
+      pill.classList.add('live');
+      pill.title = 'دریافت‌شده از data/live-state.json · ' + shortTime(LIVE.fetchedAt);
+    } else if (LIVE.error) {
+      txt.textContent = 'آفلاین · نسخهٔ داخلی';
+      pill.classList.add('warn');
+      pill.title = 'دریافت live-state.json ممکن نشد؛ نسخهٔ همراه data.js نمایش داده می‌شود. ' + LIVE.error;
+    } else {
+      txt.textContent = 'نسخهٔ داخلی data.js';
+      pill.classList.add('warn');
+      pill.title = 'نسخهٔ همراه اپ (پیش از همگام‌سازی زنده)';
+    }
+  }
+
+  function refreshLive(manual) {
+    var url = (DATA.brand && DATA.brand.liveStateUrl) || './data/live-state.json';
+    var sep = url.indexOf('?') === -1 ? '?' : '&';
+    return fetch(url + sep + 'ts=' + Date.now(), { cache: 'no-store' })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then(function (payload) {
+        if (!payload || typeof payload !== 'object') throw new Error('payload نامعتبر');
+        applyLivePayload(payload, 'network');
+        updateSourcePill();
+        if (ui.route) render();
+        if (manual) toast('دادهٔ زنده از data/live-state.json به‌روزرسانی شد');
+        return true;
+      })
+      .catch(function (err) {
+        LIVE.error = (err && err.message) ? err.message : String(err);
+        if (!LIVE.data && DATA.liveFallback) LIVE.data = DATA.liveFallback;
+        updateSourcePill();
+        if (manual) toast('دریافت دادهٔ زنده ممکن نشد — نسخهٔ داخلی data.js نمایش داده می‌شود', true);
+        return false;
+      });
+  }
+
   /* ------------------------------------------------------------------ helpers */
-  function getDeptName(id) { return DEPTS[id] ? DEPTS[id].name : id; }
+  function getDeptName(id) {
+    var d = DEPTS[id];
+    return d ? (d.name_fa || d.name) : id;
+  }
   function getEp(id) { return state.episodes.filter(function (e) { return e.id === id; })[0]; }
   function stageCount(ep) { return STAGES.filter(function (s) { return ep.stages && ep.stages[s.id]; }).length; }
   function qaVerdict(ep) {
@@ -214,12 +363,16 @@
   function qaChip(ep, small) {
     var q = qaVerdict(ep);
     var cls = q.verdict === 'pass' ? 'chip-green' : q.verdict === 'warn' ? 'chip-gold' : 'chip-red';
-    var label = q.verdict === 'pass' ? 'QA 15/15 PASS' : q.verdict === 'warn' ? ('QA ' + q.pass + '/15 · warn') : ('QA VETO · ' + q.blockers.length + ' blocker' + (q.blockers.length > 1 ? 's' : ''));
+    var label = q.verdict === 'pass' ? 'QA ۱۵/۱۵ قبول' : q.verdict === 'warn' ? ('QA ' + fa(q.pass) + '/۱۵ · هشدار') : ('وتوی QA · ' + fa(q.blockers.length) + ' مسدودکننده');
     return '<span class="chip ' + cls + '">' + esc(label) + '</span>';
   }
   function statusChip(status) {
     var m = STATUS[status] || STATUS.idea;
     return '<span class="chip chip-' + m.color + '">' + esc(m.label) + '</span>';
+  }
+  function tierChip(tier) {
+    var color = TIER_COLOR[tier] || 'muted';
+    return '<span class="chip chip-' + color + '">' + esc(TIER_LABEL[tier] || tier) + '</span>';
   }
   function agentStatus(id) { return (state.agents && state.agents[id]) || 'active'; }
   function weekData(w) {
@@ -255,18 +408,19 @@
     return 'background-image:url(\'' + u.replace(/'/g, '%27') + '\')';
   }
   function publishLabel(ep) {
-    if (!ep.publishDate) return 'No publish date';
-    return fmtDate(ep.publishDate) + (ep.publishTime ? ' · ' + ep.publishTime + ' ' + (TZ_LABEL[ep.publishTz] || ep.publishTz || '') : '');
+    if (!ep.publishDate) return 'بدون تاریخ انتشار';
+    return fmtDate(ep.publishDate) + (ep.publishTime ? ' · ' + fa(ep.publishTime) + ' ' + (TZ_LABEL[ep.publishTz] || ep.publishTz || '') : '');
   }
   function countdownText(ms) {
     var diff = ms - Date.now();
-    if (diff <= 0) return { passed: true, text: 'Window reached — verify in Studio', soon: false, live: true };
+    if (diff <= 0) return { passed: true, text: 'زمان رسید — در استودیو بررسی کنید', soon: false, live: true };
     var s = Math.floor(diff / 1000);
     var d = Math.floor(s / 86400); s -= d * 86400;
     var h = Math.floor(s / 3600); s -= h * 3600;
     var m = Math.floor(s / 60); s -= m * 60;
-    var txt = d > 0 ? ('T− ' + d + 'd ' + String(h).padStart(2, '0') + 'h ' + String(m).padStart(2, '0') + 'm')
-      : ('T− ' + String(h).padStart(2, '0') + 'h ' + String(m).padStart(2, '0') + 'm ' + String(s).padStart(2, '0') + 's');
+    var txt = d > 0
+      ? fa(d) + ' روز و ' + fa(String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0')) + ' مانده'
+      : fa(String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0')) + ' مانده';
     return { passed: false, text: txt, soon: diff < 3600000, live: false };
   }
   function countdownBlock(ms, id) {
@@ -316,22 +470,21 @@
     state.sync.log = state.sync.log.slice(0, 24);
   }
 
-  /* ------------------------------------------------------------------ command builder (Asra Brain Sync) */
+  /* ------------------------------------------------------------------ command builder (همگام‌سازی آسرا) */
   function stateStamp() {
-    return 'ascent-ashes-web state v' + state.version + ' · saved ' + shortTime(state.savedAt);
+    return 'ascent-ashes-web state v' + state.version + ' · ذخیره ' + shortTime(state.savedAt);
   }
   function stageLine(ep) {
-    return STAGES.map(function (s) { return s.label.toLowerCase().replace('-', '') + (ep.stages[s.id] ? ' ✓' : ' ○'); }).join(' · ');
+    return STAGES.map(function (s) { return s.label + (ep.stages[s.id] ? ' ✓' : ' ○'); }).join(' · ');
   }
   function packagePath(ep) {
-    return ep.id.indexOf('pilot') === 0 ? 'content/' + ep.id : 'new package → content/' + ep.id;
+    return ep.id.indexOf('pilot') === 0 ? 'content/' + ep.id : 'بستهٔ جدید → content/' + ep.id;
   }
-  function epBrief(ep) {
-    return ep.code + ' — ' + ep.title;
-  }
+  function epBrief(ep) { return ep.code + ' — ' + ep.title; }
+
   function episodeCommand(kind, ep) {
     var q = qaVerdict(ep);
-    var head = ['# ASRA COMMAND · Ascent & Ashes Studio HQ', ''];
+    var head = ['# دستور آسرا · استودیو Ascent & Ashes', ''];
     var lines = [];
     if (kind === 'render') {
       lines = [
@@ -340,9 +493,9 @@
         'EPISODE_ID: ' + ep.id,
         'PACKAGE: ' + packagePath(ep),
         'STAGES: ' + stageLine(ep),
-        'QA-31 GATE: ' + q.pass + '/15' + (q.blockers.length ? ' · BLOCKED (' + q.blockers.join(', ') + ')' : ' PASS'),
-        'PUBLISH TARGET: ' + (ep.publishDate ? publishLabel(ep) : 'not set'),
-        'REQUEST: Render this episode from its production package through the 6-stage pipeline. QA-31 must stay 15/15 before upload. Report output paths, then update Notion HQ and the pipeline JSON.'
+        'QA-31 GATE: ' + q.pass + '/15' + (q.blockers.length ? ' · BLOCKED (' + q.blockers.join(', ') + ')' : ' · PASS'),
+        'PUBLISH TARGET: ' + (ep.publishDate ? publishLabel(ep) : 'تعیین نشده'),
+        'درخواست: این اپیزود را از پکیج تولیدش با پایپ‌لاین ۶ مرحله‌ای رندر کن. QA-31 باید تا پیش از آپلود ۱۵/۱۵ بماند. مسیر خروجی‌ها را گزارش بده، سپس Notion HQ و JSON پایپ‌لاین و data/live-state.json را به‌روز کن.'
       ];
     } else if (kind === 'qa') {
       lines = [
@@ -350,18 +503,18 @@
         'EPISODE: ' + epBrief(ep),
         'EPISODE_ID: ' + ep.id,
         'CURRENT GATE: ' + q.pass + '/15',
-        'PENDING CHECKS: ' + ((q.blockers.concat(q.warnings)).join(', ') || 'none'),
-        'REQUEST: Run the 15-check YouTube policy & quality audit (YT-01 … YT-15) on this episode. Every blocker vetoes release. Return pass/fail per check with the exact fix for each failure, then update the QA gate in ascent-ashes-state.json and Notion.'
+        'PENDING CHECKS: ' + ((q.blockers.concat(q.warnings)).join(', ') || 'ندارد'),
+        'درخواست: بازرسی ۱۵ چک سیاست و کیفیت یوتیوب (YT-01 … YT-15) و روبریک ۱۰۰ امتیازی را روی این اپیزود اجرا کن. هر مسدودکننده وتوی انتشار است. نتیجهٔ هر چک را با اصلاح دقیق ناموفق‌ها برگردان، سپس دروازهٔ QA را در ascent-ashes-state.json و Notion به‌روز کن.'
       ];
     } else if (kind === 'upload') {
       lines = [
         'ACTION: SCHEDULE_UPLOAD',
         'EPISODE: ' + epBrief(ep),
         'EPISODE_ID: ' + ep.id,
-        'PUBLISH TARGET: ' + (ep.publishDate ? publishLabel(ep) : 'not set'),
+        'PUBLISH TARGET: ' + (ep.publishDate ? publishLabel(ep) : 'تعیین نشده'),
         'LONG-FORM URL: ' + (ep.longUrl || '—'),
         'SHORT URL: ' + (ep.shortUrl || '—'),
-        'REQUEST: Schedule/upload this episode in YouTube Studio: title + description + 3–5 hashtags on the last line, thumbnail, altered/synthetic disclosure checkbox, first-hour pinned discussion question and binge-loop end screen. Confirm what was saved and return the live links.'
+        'درخواست: این اپیزود را در YouTube Studio زمان‌بندی/آپلود کن: تیتر + توضیحات + ۳–۵ هشتگ در خط آخر، تامبنیل، تیک افشای محتوای مصنوعی، سؤال بحث سنجاق‌شدهٔ ساعت اول و صفحهٔ پایان حلقهٔ تماشا. تأیید کن چه چیزی ذخیره شده و لینک‌های زنده را برگردان.'
       ];
     } else if (kind === 'xpromo') {
       lines = [
@@ -370,7 +523,7 @@
         'EPISODE_ID: ' + ep.id,
         'LONG-FORM URL: ' + (ep.longUrl || '—'),
         'SHORT URL: ' + (ep.shortUrl || '—'),
-        'REQUEST: Prepare the X promo pack for this episode: 1 main post + a 3-post thread, and 5 value-adding organic reply targets (max 8/day/platform, 100% unique, link only when asked, mention @AscentAndAshes by name, disclose affiliation, promotional replies under 1 in 5). Run it past QA-31 anti-spam guardrails before posting and log it.'
+        'درخواست: بستهٔ تبلیغ X این اپیزود را آماده کن: ۱ پست اصلی + ترد ۳ پستی + ۵ هدف پاسخ ارگانیک ارزش‌افزا (حداکثر ۸ در روز برای هر پلتفرم، ۱۰۰٪ یکتا، لینک فقط وقتی پرسیده شد، ذکر نام @AscentAndAshes، افشای وابستگی، پاسخ تبلیغی کمتر از ۱ در ۵). پیش از انتشار به QA-31 بده و ثبت کن.'
       ];
     } else if (kind === 'notion') {
       lines = [
@@ -380,7 +533,7 @@
         'STATUS: ' + (STATUS[ep.status] ? STATUS[ep.status].label : ep.status),
         'STAGES: ' + stageLine(ep),
         'QA-31: ' + q.pass + '/15',
-        'REQUEST: Sync this episode to Notion HQ — Company HQ page, Content Pipeline database and (if QA or payout changed) the Monetization page. Report the updated page URLs.'
+        'درخواست: این اپیزود را با Notion HQ همگام کن — صفحهٔ Company HQ، دیتابیس Content Pipeline و (اگر QA یا پرداخت تغییر کرد) صفحهٔ Monetization. URL صفحات به‌روزشده را گزارش بده.'
       ];
     }
     return head.concat(lines, ['STATE: ' + stateStamp()]).join('\n');
@@ -389,8 +542,9 @@
   function shortlist() {
     return state.episodes.filter(function (e) { return e.status !== 'idea'; });
   }
+
   function quickCommand(key) {
-    var head = ['# ASRA COMMAND · Ascent & Ashes Studio HQ', ''];
+    var head = ['# دستور آسرا · استودیو Ascent & Ashes', ''];
     var lines = [];
     if (key === 'start_render') {
       var ep = getEp('pilot-02') || state.episodes.filter(function (e) { return e.status === 'ready'; })[0] || state.episodes[0];
@@ -402,50 +556,50 @@
         var q = qaVerdict(e);
         lines.push('EPISODE: ' + e.code + ' [' + e.status + '] · QA ' + q.pass + '/15' + (q.blockers.length ? ' · BLOCKERS ' + q.blockers.join(',') : '') + (q.warnings.length ? ' · WARN ' + q.warnings.join(',') : ''));
       });
-      lines.push('REQUEST: Audit every active episode against the 15-check YouTube policy gate (YT-01 … YT-15). Lead with blockers and the exact fix for each; exercise QA-31\'s binding VETO on any release with an open blocker. Update the QA gates in ascent-ashes-state.json and Notion.');
+      lines.push('درخواست: همهٔ اپیزودهای فعال را با ۱۵ چک سیاست یوتیوب (YT-01 … YT-15) و روبریک ۱۰۰ امتیازی QA-31 بازرسی کن. مسدودکننده‌ها و اصلاح دقیق هر کدام را اول بیاور؛ روی هر انتشار با مسدودکنندهٔ باز، وتوی الزام‌آور QA-31 را اعمال کن. دروازه‌های QA را در ascent-ashes-state.json، data/live-state.json و Notion به‌روز کن.');
     } else if (key === 'x_promo') {
       lines.push('ACTION: X_PROMO_UPDATE');
       shortlist().forEach(function (e) {
-        lines.push('EPISODE: ' + e.code + ' [' + e.status + '] · ' + e.title + ' · ' + (e.longUrl || 'no link yet'));
+        lines.push('EPISODE: ' + e.code + ' [' + e.status + '] · ' + e.title + ' · ' + (e.longUrl || 'هنوز لینک ندارد'));
       });
-      lines.push('REQUEST: Update the X promo for every scheduled episode: main post + thread, plus 5 organic reply targets that add real value (max 8/day/platform, 100% unique, link only when asked, mention @AscentAndAshes, disclose affiliation). QA-31 reviews the engagement log before anything is posted.');
+      lines.push('درخواست: تبلیغ X را برای همهٔ اپیزودهای زمان‌بندی‌شده به‌روز کن: پست اصلی + ترد، به‌همراه ۵ هدف پاسخ ارگانیک که ارزش واقعی اضافه می‌کنند (حداکثر ۸ در روز برای هر پلتفرم، ۱۰۰٪ یکتا، لینک فقط وقتی پرسیده شد، ذکر @AscentAndAshes، افشای وابستگی). QA-31 پیش از هر انتشار لاگ تعامل را بازبینی می‌کند.');
     } else if (key === 'notion_sync') {
-      var qaPass = state.episodes.filter(function (e) { return qaVerdict(e).verdict === 'pass'; }).length;
+      var qaPassCount = state.episodes.filter(function (e) { return qaVerdict(e).verdict === 'pass'; }).length;
       lines.push('ACTION: SYNC_NOTION_HQ');
-      lines.push('KPIS: ' + num(state.kpis.subscribers) + '/1,000 subscribers · ' + num(state.kpis.watchHours) + '/4,000 watch hours · ' + num(state.kpis.shortsViews) + ' Shorts views (90d) · ' + num(state.kpis.videosPublished) + '/25 long-form published · ' + num(state.kpis.xFollowers) + ' X followers');
-      state.episodes.forEach(function (e) { lines.push('EPISODE: ' + e.code + ' · ' + e.title + ' · ' + (STATUS[e.status] ? STATUS[e.status].label : e.status) + ' · stages ' + stageCount(e) + '/6 · QA ' + qaVerdict(e).pass + '/15'); });
-      lines.push('ROADMAP: Day ' + dayOfSprint() + '/90 · Week ' + currentWeek() + ' of 13 · ' + qaPass + ' episodes QA-passed');
-      lines.push('REQUEST: Sync the Notion HQ — Company HQ page, AI Agents DB, Content Pipeline DB and Monetization & Payout page — with this state. Update statuses, KPIs and QA results; report the page URLs.');
+      lines.push('KPIS: ' + num(state.kpis.subscribers) + '/۱٬۰۰۰ سابسکرایبر · ' + num(state.kpis.watchHours) + '/۴٬۰۰۰ ساعت تماشا · ' + num(state.kpis.shortsViews) + ' بازدید شورتس (۹۰ روز) · ' + num(state.kpis.videosPublished) + '/۲۵ ویدیوی بلند · ' + num(state.kpis.xFollowers) + ' فالوور X');
+      state.episodes.forEach(function (e) { lines.push('EPISODE: ' + e.code + ' · ' + e.title + ' · ' + (STATUS[e.status] ? STATUS[e.status].label : e.status) + ' · مراحل ' + fa(stageCount(e)) + '/۶ · QA ' + qaVerdict(e).pass + '/۱۵'); });
+      lines.push('ROADMAP: روز ' + fa(dayOfSprint()) + '/۹۰ · هفتهٔ ' + fa(currentWeek()) + ' از ۱۳ · ' + fa(qaPassCount) + ' اپیزود قبول‌شده در QA');
+      lines.push('درخواست: Notion HQ را با این وضعیت همگام کن — صفحهٔ Company HQ، دیتابیس AI Agents، دیتابیس Content Pipeline و صفحهٔ Monetization & Payout. وضعیت‌ها، KPIها و نتایج QA را به‌روز کن و URL صفحات را گزارش بده.');
     } else if (key === 'weekly_report') {
       var w = currentWeek(), wd = weekData(w), wdates = weekDates(w);
       var pillarsDone = DATA.pillars.filter(function (p) { return wd.pillars[p.id]; }).length;
       lines.push('ACTION: WEEKLY_GROWTH_REPORT');
-      lines.push('WEEK: ' + w + ' of 13 (' + fmtDateShort(wdates.start) + ' – ' + fmtDateShort(wdates.end) + ') · Day ' + dayOfSprint() + ' of 90');
-      lines.push('ACTUALS: long-form ' + (wd.longform || 0) + '/3 · Shorts ' + (wd.shorts || 0) + '/2 · pillars ' + pillarsDone + '/5 · new subs ' + (wd.subs || 0) + ' · watch hours ' + (wd.hours || 0));
-      lines.push('KPIS: ' + num(state.kpis.subscribers) + '/1,000 subs · ' + num(state.kpis.watchHours) + '/4,000 hrs · ' + num(state.kpis.shortsViews) + ' Shorts views · ' + num(state.kpis.videosPublished) + '/25 long-form');
-      lines.push('REQUEST: Write the weekly YouTube + X growth report: what shipped this week, numbers vs targets (CTR ≥6%, 30s retention ≥70%, AVD ≥45%), which weekly pillars were missed, X reach and engagement, and the 3 highest-leverage actions for next week.');
+      lines.push('WEEK: ' + fa(w) + ' از ۱۳ (' + fmtDateShort(wdates.start) + ' – ' + fmtDateShort(wdates.end) + ') · روز ' + fa(dayOfSprint()) + ' از ۹۰');
+      lines.push('ACTUALS: ویدیوی بلند ' + fa(wd.longform || 0) + '/۳ · شورتس ' + fa(wd.shorts || 0) + '/۲ · ستون‌ها ' + fa(pillarsDone) + '/۵ · سابسکرایبر جدید ' + fa(wd.subs || 0) + ' · ساعت تماشا ' + fa(wd.hours || 0));
+      lines.push('KPIS: ' + num(state.kpis.subscribers) + '/۱٬۰۰۰ سابسکرایبر · ' + num(state.kpis.watchHours) + '/۴٬۰۰۰ ساعت · ' + num(state.kpis.shortsViews) + ' بازدید شورتس · ' + num(state.kpis.videosPublished) + '/۲۵ ویدیوی بلند');
+      lines.push('درخواست: گزارش رشد هفتگی یوتیوب + X را بنویس: چه چیزی این هفته منتشر شد، اعداد در برابر اهداف (CTR ≥ ۶٪، نگهداشت ۳۰ ثانیه ≥ ۷۰٪، AVD ≥ ۴۵٪)، کدام ستون‌های هفتگی جاماندند، دسترسی و تعامل X، و ۳ اقدام با بیشترین اهرم برای هفتهٔ بعد.');
     } else if (key === 'idea_backlog') {
       lines.push('ACTION: REFRESH_IDEA_BACKLOG');
       state.episodes.filter(function (e) { return e.status === 'idea' || e.status === 'queued'; }).forEach(function (e) { lines.push('OPEN IDEA: ' + e.title + ' · ' + (e.subject || '') + ' · ' + (STATUS[e.status] ? STATUS[e.status].label : e.status)); });
-      lines.push('REQUIREMENT: at least 5 scored open ideas · 50/50 trend + evergreen · every department lead contributes one idea per week.');
-      lines.push('REQUEST: Refresh the high-CTR idea backlog (content/ideas/backlog.md). Score each idea on demand, CTR potential, originality and source depth; propose the next 3 slots and update Notion.');
+      lines.push('REQUIREMENT: حداقل ۵ ایدهٔ باز امتیازدهی‌شده · ترکیب ۵۰/۵۰ ترند + همیشه‌سبز · هر سرپرست دپارتمان هفته‌ای یک ایده می‌دهد.');
+      lines.push('درخواست: بانک ایدهٔ CTR بالا (content/ideas/backlog.md) را تازه کن. هر ایده را بر تقاضا، پتانسیل CTR، اصالت و عمق منبع امتیاز بده؛ ۳ اسلات بعدی را پیشنهاد بده و Notion را به‌روز کن.');
     } else if (key === 'ab_review') {
       lines.push('ACTION: AB_EXPERIMENT_REVIEW');
-      lines.push('EXPERIMENT: Pilot #01 — The AI Startup That Turned Down a $10 Billion Valuation · thumbnail T-A "HE SAID NO" vs T-B / T-C × 3 title variants · 72-hour window');
-      lines.push('TARGETS: CTR ≥ 6% · 30-second retention ≥ 70% · AVD ≥ 45%');
-      lines.push('REQUEST: Review the 72h A/B results for Pilot #01 in YouTube Studio, compare variants against the targets, recommend the winning thumbnail + title (or continue the test), and log the result in Notion and the experiments block.');
+      lines.push('EXPERIMENT: پایلوت #۱ — استارتاپ هوش مصنوعی که ارزش‌گذاری ۱۰ میلیارد دلاری را رد کرد · تامبنیل T-A «HE SAID NO» در برابر T-B / T-C × ۳ تیتر · پنجرهٔ ۷۲ ساعته');
+      lines.push('TARGETS: CTR ≥ ۶٪ · نگهداشت ۳۰ ثانیه ≥ ۷۰٪ · AVD ≥ ۴۵٪');
+      lines.push('درخواست: نتایج A/B ۷۲ساعتهٔ پایلوت #۱ را در YouTube Studio بررسی کن، نسخه‌ها را با اهداف بسنج، تامبنیل + تیتر برنده را پیشنهاد بده (یا ادامهٔ آزمایش)، و نتیجه را در Notion و بلوک آزمایش‌ها ثبت کن.');
     } else if (key === 'directive') {
       lines.push('ACTION: DUAL_PLATFORM_DIRECTIVE_BRIEF');
-      lines.push('DIRECTIVE: dual-platform-growth-2026-12-29 — ' + DATA.directive.statement);
-      lines.push('GUARDRAILS: ' + DATA.directive.guardrails.join(' · '));
-      lines.push('REQUEST: Brief all 32 agents on the company-wide directive: every deliverable must state how it grows BOTH YouTube (@AscentAndAshes) and X (@AscentAndAshes). Return a one-line plan per department, confirm the weekly idea backlog (≥5 scored ideas) and the organic engagement guardrails.');
+      lines.push('DIRECTIVE: dual-platform-growth-2026-12-29 — ' + DATA.directive.statement_fa);
+      lines.push('GUARDRAILS: ' + DATA.directive.guardrails_fa.join(' · '));
+      lines.push('درخواست: هر ۳۲ ایجنت را با فرمان سراسری شرکت توجیه کن: هر تحویلی باید بگوید چطور هر دو پلتفرم یوتیوب (@AscentAndAshes) و X (@AscentAndAshes) را رشد می‌دهد. برای هر دپارتمان یک برنامهٔ یک‌خطی برگردان، بانک ایدهٔ هفتگی (≥ ۵ ایدهٔ امتیازدهی‌شده) و مرزهای تعامل ارگانیک را تأیید کن.');
     } else if (key === 'mcn_due_diligence') {
       lines.push('ACTION: MCN_DUE_DILIGENCE');
       var picked = [];
       Object.keys(state.payout.mcn || {}).forEach(function (n) { if (state.payout.mcn[n] === 'shortlist' || state.payout.mcn[n] === 'contacted') picked.push(n + (state.payout.mcnNotes && state.payout.mcnNotes[n] ? ' (' + state.payout.mcnNotes[n] + ')' : '')); });
       lines.push('OPTIONS: ' + (picked.length ? picked.join(' ; ') : DATA.payout.mcn.join(', ')));
-      lines.push('CURRENT PATH: ' + (state.payout.chosenPath || 'undecided') + ' · trusted-contact AdSense (Path A) vs vetted MCN (Path B)');
-      lines.push('REQUEST: Research and vet the shortlisted MCN / payout intermediaries: legal entity and registry check, ownership, revenue share (industry 10–30%), payout schedule and minimum, references from other creators, experience paying Iranian creators, red flags. Produce a risk-scored comparison vs Path A. Do NOT contact anyone or sign anything yet.');
+      lines.push('CURRENT PATH: ' + (state.payout.chosenPath || 'تعیین‌نشده') + ' · فرد مورد اعتماد AdSense (مسیر A) در برابر MCN بازرسی‌شده (مسیر B)');
+      lines.push('درخواست: MCN / واسطه‌های پرداخت فهرست‌شده را تحقیق و بازرسی کن: شخصیت حقوقی و استعلام ثبتی، مالکیت، سهم درآمد (صنعت ۱۰–۳۰٪)، زمان‌بندی و حداقل پرداخت، معرفی سازندگان دیگر، تجربهٔ پرداخت به سازندگان ایرانی، پرچم‌های قرمز. مقایسهٔ ریسک‌امتیازی با مسیر A بساز. هنوز با کسی تماس نگیر و چیزی امضا نکن.');
     }
     return head.concat(lines, ['STATE: ' + stateStamp()]).join('\n');
   }
@@ -454,62 +608,65 @@
     var a = AGENTS_BY_ID[agentId];
     if (!a) return '';
     var lines = [
-      '# ASRA COMMAND · Ascent & Ashes Studio HQ', '',
+      '# دستور آسرا · استودیو Ascent & Ashes', '',
       'ACTION: ASSIGN_AGENT',
-      'AGENT: ' + a.id + ' ' + a.name + ' — ' + a.role,
-      'DEPARTMENT: ' + getDeptName(a.dept) + (a.lead ? ' · department lead' : '') + (a.veto ? ' · INSPECTOR GENERAL · binding VETO' : ''),
+      'AGENT: ' + a.id + ' ' + a.name + ' — ' + a.role_fa,
+      'DEPARTMENT: ' + getDeptName(a.dept) + (a.lead ? ' · سرپرست دپارتمان' : '') + (a.veto ? ' · بازرس کل · حق وتوی الزام‌آور' : ''),
+      'TIER: ' + (TIER_LABEL[a.tier] || a.tier),
       'STATUS: ' + agentStatus(a.id),
-      'KPI FOCUS: ' + a.kpis.slice(0, 3).join(' · ')
+      'KPI FOCUS: ' + a.kpis_fa.slice(0, 3).join(' · ')
     ];
     shortlist().slice(0, 4).forEach(function (e) {
-      lines.push('SLATE: ' + e.code + ' — ' + e.subject + ' [' + (STATUS[e.status] ? STATUS[e.status].label : e.status) + ' · stages ' + stageCount(e) + '/6 · QA ' + qaVerdict(e).pass + '/15]');
+      lines.push('SLATE: ' + e.code + ' — ' + e.subject + ' [' + (STATUS[e.status] ? STATUS[e.status].label : e.status) + ' · مراحل ' + fa(stageCount(e)) + '/۶ · QA ' + qaVerdict(e).pass + '/۱۵]');
     });
-    lines.push('REQUEST: Give ' + a.id + ' ' + a.name + ' its next concrete task for this slate. The deliverable must state how it grows BOTH YouTube (@AscentAndAshes) and X (@AscentAndAshes). Return the deliverable, log it to the pipeline/Notion, and route it through QA-31 before anything is published.');
+    lines.push('درخواست: به ' + a.id + ' ' + a.name + ' کار مشخص بعدی‌اش را برای این اسلیت بده. تحویلی باید بگوید چطور هر دو پلتفرم یوتیوب (@AscentAndAshes) و X (@AscentAndAshes) را رشد می‌دهد. تحویلی را برگردان، در پایپ‌لاین/Notion ثبت کن و پیش از هر انتشار از QA-31 عبور بده.');
     lines.push('STATE: ' + stateStamp());
     return lines.join('\n');
   }
 
   function stateBrief() {
     var lines = [
-      '# ASCENT & ASHES — STATE BRIEF (from Ascent & Ashes Studio HQ PWA)',
-      'Generated: ' + nowIso() + ' · state saved: ' + (state.savedAt || '—'),
+      '# خلاصهٔ وضعیت ASCENT & ASHES — از استودیو HQ (PWA)',
+      'تولید: ' + nowIso() + ' · ذخیرهٔ وضعیت: ' + (state.savedAt || '—'),
       '',
-      'KPI: ' + num(state.kpis.subscribers) + '/1,000 subscribers · ' + num(state.kpis.watchHours) + '/4,000 watch hours · ' + num(state.kpis.shortsViews) + ' Shorts views (90d) · ' + num(state.kpis.videosPublished) + '/25 long-form published · ' + num(state.kpis.xFollowers) + ' X followers',
-      'ROADMAP: Day ' + dayOfSprint() + '/90 · week ' + currentWeek() + ' of 13'
+      'KPI: ' + num(state.kpis.subscribers) + '/۱٬۰۰۰ سابسکرایبر · ' + num(state.kpis.watchHours) + '/۴٬۰۰۰ ساعت تماشا · ' + num(state.kpis.shortsViews) + ' بازدید شورتس (۹۰ روز) · ' + num(state.kpis.videosPublished) + '/۲۵ ویدیوی بلند · ' + num(state.kpis.xFollowers) + ' فالوور X',
+      'ROADMAP: روز ' + fa(dayOfSprint()) + '/۹۰ · هفتهٔ ' + fa(currentWeek()) + ' از ۱۳'
     ];
     var wd = weekData(currentWeek());
-    lines.push('WEEK ' + currentWeek() + ': long-form ' + (wd.longform || 0) + '/3 · Shorts ' + (wd.shorts || 0) + '/2 · pillars ' + DATA.pillars.filter(function (p) { return wd.pillars[p.id]; }).length + '/5');
+    lines.push('هفتهٔ ' + fa(currentWeek()) + ': ویدیوی بلند ' + fa(wd.longform || 0) + '/۳ · شورتس ' + fa(wd.shorts || 0) + '/۲ · ستون‌ها ' + fa(DATA.pillars.filter(function (p) { return wd.pillars[p.id]; }).length) + '/۵');
     lines.push('');
     lines.push('EPISODES:');
     state.episodes.forEach(function (e) {
       var q = qaVerdict(e);
-      lines.push('- [' + (STATUS[e.status] ? STATUS[e.status].label : e.status) + '] ' + e.code + ' — ' + e.title + ' · stages ' + stageCount(e) + '/6 · QA ' + q.pass + '/15' + (q.blockers.length ? ' · BLOCKERS ' + q.blockers.join(',') : '') + (e.publishDate ? ' · ' + publishLabel(e) : ''));
+      lines.push('- [' + (STATUS[e.status] ? STATUS[e.status].label : e.status) + '] ' + e.code + ' — ' + e.title + ' · مراحل ' + fa(stageCount(e)) + '/۶ · QA ' + qaVerdict(e).pass + '/۱۵' + (q.blockers.length ? ' · BLOCKERS ' + q.blockers.join(',') : '') + (e.publishDate ? ' · ' + publishLabel(e) : ''));
     });
     lines.push('');
     var activeAgents = DATA.agents.filter(function (a) { return agentStatus(a.id) === 'active'; }).length;
     var focusAgents = DATA.agents.filter(function (a) { return agentStatus(a.id) === 'focus'; }).length;
     var standbyAgents = DATA.agents.filter(function (a) { return agentStatus(a.id) === 'standby'; }).length;
-    lines.push('AGENTS: ' + DATA.agents.length + ' total · ' + activeAgents + ' active · ' + focusAgents + ' focus · ' + standbyAgents + ' standby · QA-31 veto power active');
+    lines.push('AGENTS: ' + fa(DATA.agents.length) + ' کل · ' + fa(activeAgents) + ' فعال · ' + fa(focusAgents) + ' تمرکز · ' + fa(standbyAgents) + ' آماده‌به‌کار · حق وتوی QA-31 فعال');
     var pf = DATA.payout.preflight.filter(function (_, i) { return state.payout.preflight[i]; }).length;
-    lines.push('PAYOUT: path ' + (state.payout.chosenPath || 'undecided') + ' · preflight ' + pf + '/' + DATA.payout.preflight.length + ' · AdSense linked: ' + (state.payout.adsenseLinked ? 'yes' : 'no'));
+    lines.push('PAYOUT: مسیر ' + (state.payout.chosenPath || 'تعیین‌نشده') + ' · پیش‌پرواز ' + fa(pf) + '/' + fa(DATA.payout.preflight.length) + ' · AdSense متصل: ' + (state.payout.adsenseLinked ? 'بله' : 'خیر'));
+    lines.push('LIVE FEED: data/live-state.json · منبع فعلی: ' + LIVE.source + (LIVE.fetchedAt ? ' · ' + shortTime(LIVE.fetchedAt) : ''));
     lines.push('');
-    lines.push('EDITABLE STATE FILE: ' + STATE_FILE + ' (import via Asra Brain Sync tab)');
+    lines.push('EDITABLE STATE FILE: ' + STATE_FILE + ' (ورود از تب «همگام‌سازی آسرا»)');
     return lines.join('\n');
   }
 
   /* ------------------------------------------------------------------ navigation */
   var TABS = [
-    { id: 'overview', label: 'Overview', icon: 'overview' },
-    { id: 'agents', label: 'Agents', icon: 'agents' },
-    { id: 'pipeline', label: 'Pipeline', icon: 'pipeline' },
-    { id: 'roadmap', label: 'Roadmap', icon: 'roadmap' },
-    { id: 'qa', label: 'QA-31 Gate', icon: 'qa' },
-    { id: 'monetization', label: 'Monetization', icon: 'monetization' },
-    { id: 'sync', label: 'Asra Sync', icon: 'sync' }
+    { id: 'overview', label: 'نمای کلی', icon: 'overview' },
+    { id: 'agents', label: '۳۲ ایجنت', icon: 'agents' },
+    { id: 'pipeline', label: 'پایپ‌لاین و QA-31', icon: 'pipeline' },
+    { id: 'roadmap', label: 'نقشه ۹۰ روزه', icon: 'roadmap' },
+    { id: 'rules', label: 'قوانین و اتوماسیون', icon: 'qa' },
+    { id: 'monetization', label: 'نقد درآمد', icon: 'monetization' },
+    { id: 'sync', label: 'همگام‌سازی آسرا', icon: 'sync' }
   ];
   function parseRoute() {
     var h = (location.hash || '').replace(/^#\/?/, '').split('?')[0];
     var r = h || 'overview';
+    if (r === 'qa') r = 'pipeline';
     return TABS.some(function (t) { return t.id === r; }) ? r : 'overview';
   }
   function goto(route) {
@@ -520,9 +677,9 @@
     var route = ui.route;
     var html = TABS.map(function (t) {
       var extra = '';
-      if (t.id === 'agents') extra = '<span class="tab-count">' + DATA.agents.length + '</span>';
-      if (t.id === 'pipeline') extra = '<span class="tab-count">' + state.episodes.length + '</span>';
-      if (t.id === 'sync') extra = '<span class="tab-dot" title="Brain sync bridge"></span>';
+      if (t.id === 'agents') extra = '<span class="tab-count">' + fa(DATA.agents.length) + '</span>';
+      if (t.id === 'pipeline') extra = '<span class="tab-count">' + fa(state.episodes.length) + '</span>';
+      if (t.id === 'sync') extra = '<span class="tab-dot" title="پل همگام‌سازی آسرا"></span>';
       return '<button class="tab' + (route === t.id ? ' active' : '') + '" role="tab" aria-selected="' + (route === t.id) + '" data-action="goto" data-route="' + t.id + '" type="button">' + ICON[t.icon] + '<span>' + esc(t.label) + '</span>' + extra + '</button>';
     }).join('');
     document.getElementById('tabbar').innerHTML = html;
@@ -537,7 +694,118 @@
     if (ui.route === 'overview') tickCountdowns();
   }
 
-  /* ------------------------------------------------------------------ VIEW: Overview */
+  /* ------------------------------------------------------------------ shared blocks */
+  function scheduleBlock() {
+    var today = DATA.today || { schedule: [] };
+    var cards = (today.schedule || []).map(function (item) {
+      var ms = toUtcMs(item.date || today.date, item.time, 'Asia/Tehran');
+      var cls = item.kind === 'xpost' ? ' is-x' : (item.kind === 'short' ? ' is-short' : '');
+      var icon = item.platform === 'x' ? ICON.x : (item.kind === 'short' ? ICON.youtube : ICON.play);
+      var linkLabel = item.kind === 'longform' ? 'لینک تماشا' : item.kind === 'short' ? 'تماشای شورتس' : 'باز کردن X';
+      var btnCls = item.kind === 'short' ? 'btn-ghost' : (item.kind === 'xpost' ? 'btn-ghost' : 'btn-ember');
+      return [
+        '<article class="sched-card' + cls + '">',
+        '  <div class="sched-top"><span class="sched-time" dir="ltr">' + esc(fa(item.time)) + '</span><span class="sched-label">' + esc(item.label_fa) + '</span></div>',
+        '  <div class="sched-title">' + esc(item.title_fa) + '</div>',
+        '  <div class="sched-sub">' + esc(item.sub_fa || '') + '</div>',
+        '  ' + (ms ? countdownBlock(ms, 'cd-' + item.id) : ''),
+        '  <div class="sched-foot"><a class="btn btn-sm ' + btnCls + '" href="' + esc(item.url) + '" target="_blank" rel="noopener">' + icon + ' ' + linkLabel + '</a>' + (item.platform === 'x' ? '<span class="chip chip-steel">@AscentAndAshes</span>' : '') + '</div>',
+        '</article>'
+      ].join('\n');
+    }).join('\n');
+    return [
+      '<section class="section">',
+      '  <div class="section-head"><div><div class="eyebrow">برنامهٔ انتشار امروز</div><h2>ساعت لانچ — ' + esc(today.weekdayFa || '') + '</h2>',
+      '  <p class="sub">سه رویداد امروز به وقت تهران: <strong>۱۶:۰۰</strong> ویدیوی بلند پایلوت #۱ (<span class="mono">youtu.be/6bFp60-skwA</span>)، <strong>۱۶:۱۵</strong> پست X از <span class="mono">@AscentAndAshes</span> و <strong>۲۰:۳۰</strong> شورتس (<span class="mono">youtube.com/shorts/BAHc5rpsPfY</span>).</p></div>',
+      '  <div class="right"><span class="chip chip-green">شمارش معکوس زنده</span></div></div>',
+      '  <div class="sched-grid">' + cards + '</div>',
+      '</section>'
+    ].join('\n');
+  }
+
+  function pilotLockCard(ep) {
+    var lock = ep.lock || {};
+    if (!lock.exists) return '<div class="small faint">قفل هشی برای این اپیزود ثبت نشده است.</div>';
+    var arts = (lock.artifacts || []).map(function (a) {
+      var color = a.state === 'locked' ? 'green' : (a.state === 'pending' ? 'gold' : 'red');
+      return '<span class="chip chip-' + color + '">' + ICON.lock + ' ' + esc(a.label_fa) + ' · ' + esc(a.state_fa) + '</span>';
+    }).join(' ');
+    return [
+      '<div class="small" style="font-weight:500">' + esc(ep.code) + ' · ' + esc(ep.subject || '') + '</div>',
+      '<div class="lock-artifacts">' + arts + '</div>',
+      '<div class="small ' + (lock.publishGate === 'halted' ? 'red' : 'green') + '">دروازهٔ انتشار: <strong>' + esc(lock.publishGateFa || lock.publishGate) + '</strong>' + (lock.reasonsFa && lock.reasonsFa.length ? ' — ' + esc(lock.reasonsFa.join(' · ')) : '') + '</div>'
+    ].join('');
+  }
+
+  function architectureOverview() {
+    var g = DATA.governance || {};
+    var tiers = g.tiers || [];
+    var rubric = DATA.rubric || {};
+    var cats = rubric.categories || [];
+    var fb = DATA.feedback || {};
+    var tierChips = tiers.map(function (t) {
+      return '<span class="chip chip-' + (TIER_COLOR[t.id] || 'muted') + '" style="font-size:11.5px;padding:4px 10px">' + esc(t.label_fa) + ' ' + num(t.agentCount) + '</span>';
+    }).join(' ');
+    var rubricBars = cats.map(function (c) {
+      return '<div class="rubric-row"><span class="rb-label">' + esc(c.label_fa) + (c.failClosed ? ' <span class="chip chip-red" style="font-size:9px;padding:1px 6px">fail-closed</span>' : '') + '</span><span class="rb-weight">' + fa(c.weight) + '٪</span><div class="bar slim"><div class="bar-fill" style="width:' + c.weight + '%"></div></div></div>';
+    }).join('');
+    var pilotChips = (rubric.pilots || []).map(function (p) {
+      return '<span class="chip chip-green">' + esc(p.code_fa) + ' · ' + fa(p.score) + '/' + fa(p.max) + '</span>';
+    }).join(' ');
+    var locks = state.episodes.filter(function (e) { return e.id === 'pilot-01' || e.id === 'pilot-02'; }).map(pilotLockCard).join('<hr class="hr" style="margin:8px 0">');
+    var fbRows = (fb.entries || []).map(function (e) {
+      return '<div class="flex between center gap-8" style="margin-top:4px"><span class="small">' + esc(e.packageCode) + '</span><span class="chip chip-gold">' + esc(e.statusFa) + '</span></div>';
+    }).join('');
+    return [
+      '<section class="section">',
+      '  <div class="section-head"><div><div class="eyebrow">معماری ۲۰۲۶</div><h2>دروازهٔ ۴ سطحی، روبریک ۱۰۰ امتیازی، قفل هش و بازخورد ۴۸ساعته</h2><p class="sub">همهٔ این اعداد از <span class="mono">data/live-state.json</span> خوانده می‌شوند و با هر به‌روزرسانی آسرا روی گیت‌هاب تازه می‌شوند.</p></div>',
+      '  <div class="right"><button class="btn btn-xs btn-ghost" data-action="goto" data-route="rules">قوانین کامل ' + ICON.arrow + '</button></div></div>',
+      '  <div class="arch-grid">',
+      '    <div class="card arch-card">',
+      '      <div class="card-kicker">دروازهٔ ریسک ۴ سطحی · Human-in-the-Loop</div>',
+      '      <div class="card-title" style="font-size:18px">۴ سطح، ' + num(g.actionsTotal || 49) + ' اقدام</div>',
+      '      <div class="btn-row" style="gap:6px">' + tierChips + '</div>',
+      '      <p class="card-note">ایجنت‌ها: خودکار ۱۲ · اطلاع‌رسانی ۱ · پیش‌نویس ۱۶ · قفل انسانی ۳. اقدام طبقه‌بندی‌نشده <strong>fail-closed</strong> مسدود است.</p>',
+      '    </div>',
+      '    <div class="card arch-card">',
+      '      <div class="card-kicker">روبریک وزنی ۱۰۰ امتیازی QA-31</div>',
+      '      <div class="card-title" style="font-size:18px">' + esc(rubric.label_fa || '') + '</div>',
+      '      <div class="rubric-bars">' + rubricBars + '</div>',
+      '      <div class="rubric-pilots">' + pilotChips + '</div>',
+      '    </div>',
+      '    <div class="card arch-card">',
+      '      <div class="card-kicker">قفل تأیید SHA-256</div>',
+      '      <div class="card-title" style="font-size:18px">' + esc((DATA.approvalLock || {}).title_fa || 'قفل هش') + '</div>',
+      '      ' + locks,
+      '    </div>',
+      '    <div class="card arch-card">',
+      '      <div class="card-kicker">حلقهٔ بازخورد بستهٔ ۴۸ ساعته</div>',
+      '      <div class="card-title" style="font-size:18px">' + esc((DATA.feedbackLoop || {}).title_fa || 'بازخورد ۴۸ساعته') + '</div>',
+      '      ' + (fbRows || '<div class="small faint">در انتظار انتشار</div>'),
+      '      <p class="card-note">کتابخانهٔ شکست: ' + num(fb.failureOpenCount || 0) + ' مورد باز · ' + num(fb.failureRulesCount || 0) + ' قانون مبنا · ' + num(fb.anchorsCount || 0) + ' لنگر نمونه.</p>',
+      '      <div class="small faint">پنجره: ' + num(fb.windowHours || 48) + ' ساعت · اهداف: CTR ≥ ۶٪ · نگهداشت ۳۰ث ≥ ۷۰٪ · AVD ≥ ۴۵٪</div>',
+      '    </div>',
+      '  </div>',
+      '</section>'
+    ].join('\n');
+  }
+
+  function logsBlock() {
+    var logs = DATA.logs || [];
+    if (!logs.length) return '';
+    var rows = logs.slice(0, 9).map(function (l) {
+      return '<div class="log-row"><span class="t">' + esc(shortTime(l.at)) + '</span><span class="k">' + esc(l.kindFa || l.kind || '') + '</span><span class="v">' + esc(l.text || '') + '</span></div>';
+    }).join('');
+    return [
+      '<section class="section">',
+      '  <div class="section-head"><div><div class="eyebrow">خوراک زنده</div><h2>آخرین رویدادها و لاگ‌ها</h2><p class="sub">از <span class="mono">data/live-state.json</span> — هر تغییر وضعیت، قفل، بازخورد یا رویداد انتشار که آسرا ثبت کند اینجا دیده می‌شود.</p></div>',
+      '  <div class="right"><span class="chip ' + (LIVE.source === 'network' ? 'chip-green' : 'chip-gold') + '">' + (LIVE.source === 'network' ? 'دریافت زنده' : 'نسخهٔ داخلی data.js') + '</span></div></div>',
+      '  <div class="card"><div class="log-list">' + rows + '</div></div>',
+      '</section>'
+    ].join('\n');
+  }
+
+  /* ------------------------------------------------------------------ VIEW: نمای کلی */
   function kpiCards() {
     var k = state.kpis;
     var earlySubs = Math.min(k.subscribers || 0, 500);
@@ -546,105 +814,62 @@
     var qaActive = state.episodes.filter(function (e) { return e.status !== 'idea'; }).length;
     return [
       '<div class="kpi">',
-      '  <div class="kpi-label"><span>Subscribers</span><span>Full YPP 1,000</span></div>',
-      '  <div class="kpi-value-row"><span class="kpi-value">' + num(k.subscribers) + '</span><span class="kpi-target">/ 1,000</span></div>',
+      '  <div class="kpi-label"><span>سابسکرایبر</span><span>Full YPP ۱٬۰۰۰</span></div>',
+      '  <div class="kpi-value-row"><span class="kpi-value">' + num(k.subscribers) + '</span><span class="kpi-target">/ ۱٬۰۰۰</span></div>',
       '  <div class="bar"><div class="bar-fill" style="width:' + pct(k.subscribers, 1000).toFixed(1) + '%"></div></div>',
-      '  <div class="kpi-foot"><span>Early YPP ' + num(earlySubs) + '/500</span><span>' + pct(k.subscribers, 1000).toFixed(1) + '%</span></div>',
+      '  <div class="kpi-foot"><span>Early YPP ' + num(earlySubs) + '/۵۰۰</span><span>' + fa(pct(k.subscribers, 1000).toFixed(1)) + '٪</span></div>',
       '</div>',
       '<div class="kpi ember">',
-      '  <div class="kpi-label"><span>Watch hours · 12 mo</span><span>Full YPP 4,000</span></div>',
-      '  <div class="kpi-value-row"><span class="kpi-value">' + num(k.watchHours) + '</span><span class="kpi-target">/ 4,000</span></div>',
+      '  <div class="kpi-label"><span>ساعت تماشا · ۱۲ ماه</span><span>Full YPP ۴٬۰۰۰</span></div>',
+      '  <div class="kpi-value-row"><span class="kpi-value">' + num(k.watchHours) + '</span><span class="kpi-target">/ ۴٬۰۰۰</span></div>',
       '  <div class="bar"><div class="bar-fill" style="width:' + pct(k.watchHours, 4000).toFixed(1) + '%"></div></div>',
-      '  <div class="kpi-foot"><span>Early YPP ' + num(earlyHours) + '/3,000</span><span>' + pct(k.watchHours, 4000).toFixed(1) + '%</span></div>',
+      '  <div class="kpi-foot"><span>Early YPP ' + num(earlyHours) + '/۳٬۰۰۰</span><span>' + fa(pct(k.watchHours, 4000).toFixed(1)) + '٪</span></div>',
       '</div>',
       '<div class="kpi violet">',
-      '  <div class="kpi-label"><span>Shorts views · 90 d</span><span>YPP Shorts route</span></div>',
-      '  <div class="kpi-value-row"><span class="kpi-value">' + num(k.shortsViews) + '</span><span class="kpi-target">/ 10,000,000</span></div>',
+      '  <div class="kpi-label"><span>بازدید شورتس · ۹۰ روز</span><span>مسیر شورتس YPP</span></div>',
+      '  <div class="kpi-value-row"><span class="kpi-value">' + num(k.shortsViews) + '</span><span class="kpi-target">/ ۱۰٬۰۰۰٬۰۰۰</span></div>',
       '  <div class="bar"><div class="bar-fill violet" style="width:' + pct(k.shortsViews, 10000000).toFixed(1) + '%"></div></div>',
-      '  <div class="kpi-foot"><span>Alternative to 4,000 hours</span><span>' + pct(k.shortsViews, 10000000).toFixed(1) + '%</span></div>',
+      '  <div class="kpi-foot"><span>جایگزین ۴٬۰۰۰ ساعت</span><span>' + fa(pct(k.shortsViews, 10000000).toFixed(1)) + '٪</span></div>',
       '</div>',
       '<div class="kpi green">',
-      '  <div class="kpi-label"><span>Outlier sprint</span><span>60–90 days</span></div>',
-      '  <div class="kpi-value-row"><span class="kpi-value">' + num(k.videosPublished) + '</span><span class="kpi-target">/ 25 long-form</span></div>',
+      '  <div class="kpi-label"><span>اسپرینت اوتلایر</span><span>۶۰–۹۰ روز</span></div>',
+      '  <div class="kpi-value-row"><span class="kpi-value">' + num(k.videosPublished) + '</span><span class="kpi-target">/ ۲۵ ویدیوی بلند</span></div>',
       '  <div class="bar"><div class="bar-fill green" style="width:' + pct(k.videosPublished, 25).toFixed(1) + '%"></div></div>',
-      '  <div class="kpi-foot"><span>' + num(k.videosPublished) + ' published · 3 / week cadence</span><span>' + pct(k.videosPublished, 25).toFixed(0) + '%</span></div>',
+      '  <div class="kpi-foot"><span>' + num(k.videosPublished) + ' منتشرشده · ریتم ۳ در هفته</span><span>' + fa(pct(k.videosPublished, 25).toFixed(0)) + '٪</span></div>',
       '</div>',
       '<div class="kpi">',
-      '  <div class="kpi-label"><span>QA-31 gate</span><span>Binding veto</span></div>',
-      '  <div class="kpi-value-row"><span class="kpi-value">' + qaCleared + '</span><span class="kpi-target">/ ' + qaActive + ' episodes cleared</span></div>',
+      '  <div class="kpi-label"><span>دروازهٔ QA-31</span><span>وتوی الزام‌آور</span></div>',
+      '  <div class="kpi-value-row"><span class="kpi-value">' + fa(qaCleared) + '</span><span class="kpi-target">/ ' + fa(qaActive) + ' اپیزود پاک‌شده</span></div>',
       '  <div class="bar"><div class="bar-fill" style="width:' + pct(qaCleared, qaActive || 1).toFixed(1) + '%"></div></div>',
-      '  <div class="kpi-foot"><span>15 checks · 13 blockers</span><span>' + (qaActive - qaCleared) + ' pending</span></div>',
+      '  <div class="kpi-foot"><span>۱۵ چک · ۱۳ مسدودکننده</span><span>' + fa(qaActive - qaCleared) + ' در انتظار</span></div>',
       '</div>'
     ].join('');
-  }
-
-  function launchesBlock() {
-    var ep1 = getEp('pilot-01');
-    var ep2 = getEp('pilot-02');
-    var longMs = toUtcMs('2026-12-29', '16:00', 'Asia/Tehran');
-    var shortMs = toUtcMs('2026-12-29', '20:30', 'Asia/Tehran');
-    var cards = [];
-    cards.push([
-      '<article class="card launch-card card-ember">',
-      '  <div class="launch-thumb" style="' + thumbStyle(ep1) + '"><span class="chip chip-green">Scheduled</span></div>',
-      '  <div class="launch-body">',
-      '    <div class="launch-title">Pilot #01 · Long-form — Magic AI</div>',
-      '    <div class="launch-when">29 Dec 2026 · 16:00 Tehran · 11:00 · “The AI Startup That Turned Down a $10 Billion Valuation”</div>',
-      '    ' + countdownBlock(longMs, 'cd-long'),
-      '    <div class="launch-foot"><a class="btn btn-sm btn-ember" href="https://youtu.be/6bFp60-skwA" target="_blank" rel="noopener">' + ICON.play + ' Watch link</a><button class="btn btn-sm btn-ghost" data-action="copy-command" data-cmd="x_promo" type="button">' + ICON.copy + ' Copy X promo command</button></div>',
-      '  </div>',
-      '</article>'
-    ].join('\n'));
-    cards.push([
-      '<article class="card launch-card">',
-      '  <div class="launch-thumb" style="background-image:url(./assets/pilot-01-thumbnail.jpg)"><span class="chip chip-green">Scheduled</span></div>',
-      '  <div class="launch-body">',
-      '    <div class="launch-title">Pilot #01 · Short — 0:52 cut</div>',
-      '    <div class="launch-when">29 Dec 2026 · 20:30 Tehran · #shorts #business #startup #tech</div>',
-      '    ' + countdownBlock(shortMs, 'cd-short'),
-      '    <div class="launch-foot"><a class="btn btn-sm btn-ghost" href="https://youtube.com/shorts/BAHc5rpsPfY" target="_blank" rel="noopener">' + ICON.play + ' Watch Short</a><a class="btn btn-sm btn-ghost" href="' + DATA.brand.studioUrl + '" target="_blank" rel="noopener">Open Studio</a></div>',
-      '  </div>',
-      '</article>'
-    ].join('\n'));
-    var p2ms = ep2 && ep2.publishDate ? toUtcMs(ep2.publishDate, ep2.publishTime || '17:00', ep2.publishTz || 'America/New_York') : null;
-    cards.push([
-      '<article class="card launch-card card-gold">',
-      '  <div class="launch-thumb" style="' + thumbStyle(ep2 || {}) + '"><span class="chip chip-gold">Package Ready</span></div>',
-      '  <div class="launch-body">',
-      '    <div class="launch-title">Pilot #02 · Byju\'s — render paused</div>',
-      '    <div class="launch-when">Target 04 Jan 2027 · 17:00 ET (05 Jan 01:30 Tehran) · QA 15/15 · 32/32 artefacts</div>',
-      '    ' + (p2ms ? countdownBlock(p2ms, 'cd-p2') : '<div class="countdown is-passed">No target set</div>'),
-      '    <div class="launch-foot"><button class="btn btn-sm btn-gold" data-action="copy-command" data-cmd="ep_render" data-ep="pilot-02" type="button">' + ICON.play + ' Copy render command</button><button class="btn btn-sm btn-ghost" data-action="goto" data-route="pipeline" type="button">Open pipeline</button></div>',
-      '  </div>',
-      '</article>'
-    ].join('\n'));
-    return cards.join('\n');
   }
 
   function nextActions() {
     var out = [];
     var ep1 = getEp('pilot-01');
     if (ep1 && ep1.status === 'scheduled' && !ep1.stages.xpromo) {
-      out.push({ label: 'Post the Pilot #01 X promo pack', sub: 'Scheduled today · long-form 16:00 / Short 20:30 Tehran', btn: 'Copy X promo command', attrs: 'data-action="copy-command" data-cmd="x_promo"' });
+      out.push({ label: 'بستهٔ تبلیغ X پایلوت #۱ را منتشر کن', sub: 'امروز · بلند ۱۶:۰۰ / شورتس ۲۰:۳۰ تهران', btn: 'کپی دستور تبلیغ X', attrs: 'data-action="copy-command" data-cmd="x_promo"' });
     }
     var ep2 = getEp('pilot-02');
     if (ep2 && !ep2.stages.render) {
-      out.push({ label: 'Start Pilot #02 (Byju\'s) render', sub: 'Package ready · QA 15/15 · render paused', btn: 'Copy render command', attrs: 'data-action="copy-command" data-cmd="ep_render" data-ep="pilot-02"' });
+      out.push({ label: 'رندر پایلوت #۲ (Byju\'s) را شروع کن', sub: 'پکیج آماده · QA ۱۵/۱۵ · رندر متوقف', btn: 'کپی دستور رندر', attrs: 'data-action="copy-command" data-cmd="ep_render" data-ep="pilot-02"' });
     }
     state.episodes.forEach(function (e) {
       if (e.status !== 'idea' && e.status !== 'queued' && qaVerdict(e).verdict === 'veto' && !out.some(function (x) { return x.key === 'qa-' + e.id; })) {
-        out.push({ key: 'qa-' + e.id, label: 'Clear QA-31 blockers on ' + e.code, sub: qaVerdict(e).blockers.join(', ') + ' open', btn: 'Copy QA-31 command', attrs: 'data-action="copy-command" data-cmd="ep_qa" data-ep="' + e.id + '"' });
+        out.push({ key: 'qa-' + e.id, label: 'مسدودکننده‌های QA-31 را در ' + e.code + ' ببند', sub: qaVerdict(e).blockers.join(', ') + ' باز', btn: 'کپی دستور QA-31', attrs: 'data-action="copy-command" data-cmd="ep_qa" data-ep="' + e.id + '"' });
       }
     });
     var w = currentWeek(), wd = weekData(w);
     var pd = DATA.pillars.filter(function (p) { return wd.pillars[p.id]; }).length;
     if (pd < 5) {
-      out.push({ label: 'Tick Week ' + w + ' pillars (' + pd + '/5)', sub: '3 long-form + 1–2 Shorts · 50/50 mix · growth craft · dual-platform', btn: 'Open roadmap', attrs: 'data-action="goto" data-route="roadmap"' });
+      out.push({ label: 'ستون‌های هفتهٔ ' + fa(w) + ' را تیک بزن (' + fa(pd) + '/۵)', sub: '۳ بلند + ۱–۲ شورتس · ترکیب ۵۰/۵۰ · هنر رشد · دوپلتفرمی', btn: 'باز کردن نقشه راه', attrs: 'data-action="goto" data-route="roadmap"' });
     }
     if ((state.kpis.subscribers || 0) === 0) {
-      out.push({ label: 'Log the first KPI snapshot after Pilot #01 goes live', sub: 'Update KPIs in Overview · subscribers, watch hours, Shorts views', btn: 'Update KPIs', attrs: 'data-action="toggle-kpi-edit"' });
+      out.push({ label: 'اولین عکس لحظه‌ای KPI را پس از انتشار پایلوت #۱ ثبت کن', sub: 'به‌روزرسانی KPI در نمای کلی · سابسکرایبر، ساعت تماشا، بازدید شورتس', btn: 'به‌روزرسانی KPIها', attrs: 'data-action="toggle-kpi-edit"' });
     }
-    out.push({ label: 'Sync Notion HQ with the current state', sub: 'Company HQ · AI Agents DB · Content Pipeline · Monetization', btn: 'Copy Notion sync command', attrs: 'data-action="copy-command" data-cmd="notion_sync"' });
+    out.push({ label: 'Notion HQ را با وضعیت فعلی همگام کن', sub: 'Company HQ · دیتابیس AI Agents · Content Pipeline · Monetization', btn: 'کپی دستور همگام‌سازی Notion', attrs: 'data-action="copy-command" data-cmd="notion_sync"' });
     return out.slice(0, 4);
   }
 
@@ -654,20 +879,20 @@
     var pillarsDone = DATA.pillars.filter(function (p) { return wd.pillars[p.id]; }).length;
     var days = dayOfSprint();
     var actions = nextActions().map(function (a, i) {
-      return '<div class="action-item"><span class="num">0' + (i + 1) + '</span><div class="txt">' + esc(a.label) + '<small>' + esc(a.sub) + '</small></div><button class="btn btn-xs btn-outline-gold" ' + a.attrs + ' type="button">' + ICON.copy + ' ' + esc(a.btn) + '</button></div>';
+      return '<div class="action-item"><span class="num">' + fa('0' + (i + 1)) + '</span><div class="txt">' + esc(a.label) + '<small>' + esc(a.sub) + '</small></div><button class="btn btn-xs btn-outline-gold" ' + a.attrs + ' type="button">' + ICON.copy + ' ' + esc(a.btn) + '</button></div>';
     }).join('');
 
     var kpiForm = ui.kpiEdit ? [
       '<div class="card mt-12" style="padding:14px">',
-      '  <div class="card-kicker">Update KPI snapshot</div>',
+      '  <div class="card-kicker">به‌روزرسانی عکس لحظه‌ای KPI</div>',
       '  <div class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">',
-      '    <div class="field"><label for="kpi-subs">Subscribers</label><input id="kpi-subs" type="number" min="0" value="' + (k.subscribers || 0) + '" data-change="kpi" data-field="subscribers"></div>',
-      '    <div class="field"><label for="kpi-hours">Watch hours · 12 mo</label><input id="kpi-hours" type="number" min="0" value="' + (k.watchHours || 0) + '" data-change="kpi" data-field="watchHours"></div>',
-      '    <div class="field"><label for="kpi-shorts">Shorts views · 90 d</label><input id="kpi-shorts" type="number" min="0" value="' + (k.shortsViews || 0) + '" data-change="kpi" data-field="shortsViews"></div>',
-      '    <div class="field"><label for="kpi-videos">Long-form published</label><input id="kpi-videos" type="number" min="0" value="' + (k.videosPublished || 0) + '" data-change="kpi" data-field="videosPublished"></div>',
-      '    <div class="field"><label for="kpi-x">X followers</label><input id="kpi-x" type="number" min="0" value="' + (k.xFollowers || 0) + '" data-change="kpi" data-field="xFollowers"></div>',
+      '    <div class="field"><label for="kpi-subs">سابسکرایبر</label><input id="kpi-subs" type="number" min="0" value="' + (k.subscribers || 0) + '" data-change="kpi" data-field="subscribers"></div>',
+      '    <div class="field"><label for="kpi-hours">ساعت تماشا · ۱۲ ماه</label><input id="kpi-hours" type="number" min="0" value="' + (k.watchHours || 0) + '" data-change="kpi" data-field="watchHours"></div>',
+      '    <div class="field"><label for="kpi-shorts">بازدید شورتس · ۹۰ روز</label><input id="kpi-shorts" type="number" min="0" value="' + (k.shortsViews || 0) + '" data-change="kpi" data-field="shortsViews"></div>',
+      '    <div class="field"><label for="kpi-videos">ویدیوی بلند منتشرشده</label><input id="kpi-videos" type="number" min="0" value="' + (k.videosPublished || 0) + '" data-change="kpi" data-field="videosPublished"></div>',
+      '    <div class="field"><label for="kpi-x">فالوور X</label><input id="kpi-x" type="number" min="0" value="' + (k.xFollowers || 0) + '" data-change="kpi" data-field="xFollowers"></div>',
       '  </div>',
-      '  <div class="btn-row mt-12"><span class="small muted">Saved automatically to this device · exported in ' + STATE_FILE + '</span><button class="btn btn-sm btn-outline-gold" data-action="toggle-kpi-edit" type="button">Done</button></div>',
+      '  <div class="btn-row mt-12"><span class="small muted">ذخیرهٔ خودکار روی همین دستگاه · خروجی در ' + STATE_FILE + '</span><button class="btn btn-sm btn-outline-gold" data-action="toggle-kpi-edit" type="button">تمام</button></div>',
       '</div>'
     ].join('\n') : '';
 
@@ -676,7 +901,7 @@
       return [
         '<div class="action-item" style="align-items:center">',
         '  <div class="grow"><div style="font-weight:500;font-size:13.5px">' + esc(ep.code) + ' · ' + esc(ep.title) + '</div>',
-        '  <div style="display:flex;align-items:center;gap:10px;margin-top:6px"><div class="bar slim" style="flex:1"><div class="bar-fill" style="width:' + (sc / 6 * 100) + '%"></div></div><span class="mono faint" style="font-size:10px">' + sc + '/6 stages</span></div></div>',
+        '  <div style="display:flex;align-items:center;gap:10px;margin-top:6px"><div class="bar slim" style="flex:1"><div class="bar-fill" style="width:' + (sc / 6 * 100) + '%"></div></div><span class="mono faint" style="font-size:10px">' + fa(sc) + '/۶ مرحله</span></div></div>',
         '  <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end">' + statusChip(ep.status) + qaChip(ep) + '</div>',
         '</div>'
       ].join('');
@@ -684,57 +909,55 @@
 
     var orgRows = DATA.departments.map(function (d) {
       var leads = DATA.agents.filter(function (a) { return a.dept === d.id && (a.lead || a.stratLead); }).map(function (a) { return a.id + ' ' + a.name; });
-      return '<div class="req-row"><div class="req-name">' + esc(d.name) + ' <small>' + esc(leads.join(' · ') || '—') + '</small></div><div class="req-val"><span class="chip ' + (d.id === 'data_qa' ? 'chip-red' : 'chip-muted') + '">' + d.count + ' agents</span></div></div>';
+      return '<div class="req-row"><div class="req-name">' + esc(d.name_fa || d.name) + ' <small>' + esc(leads.join(' · ') || '—') + '</small></div><div class="req-val"><span class="chip ' + (d.id === 'data_qa' ? 'chip-red' : 'chip-muted') + '">' + fa(d.count) + ' ایجنت</span></div></div>';
     }).join('');
 
     return [
       '<section class="hero">',
       '  <div class="hero-bg"></div><div class="hero-overlay"></div>',
       '  <div class="hero-content">',
-      '    <div class="eyebrow">Studio Command · ' + fmtDate(DATA.roadmap.start) + ' · Day ' + days + ' of 90</div>',
-      '    <h1>How empires <span class="accent">climb</span> — <span class="accent-ember">and why they fall.</span></h1>',
-      '    <div class="tagline">' + esc(DATA.brand.name.toUpperCase()) + ' · ' + esc(DATA.brand.handle) + ' · BUSINESS &amp; TECH CASE STUDIES</div>',
-      '    <p class="lede">Studio HQ is the command center for the 32-agent newsroom behind YouTube and X: 6 departments, one Inspector General with binding veto, a 90-day outlier sprint and a 25-video long-form engine.</p>',
+      '    <div class="eyebrow">فرماندهی استودیو · ' + fmtDate(DATA.roadmap.start) + ' · روز ' + fa(days) + ' از ۹۰</div>',
+      '    <h1>چطور امپراتوری‌ها <span class="accent">اوج می‌گیرند</span> — <span class="accent-ember">و چرا سقوط می‌کنند.</span></h1>',
+      '    <div class="tagline">' + esc(DATA.brand.name.toUpperCase()) + ' · ' + esc(DATA.brand.handle) + ' · کیس‌استادی‌های کسب‌وکار و فناوری</div>',
+      '    <p class="lede">استودیو HQ مرکز فرماندهی اتاق خبر ۳۲ ایجنتی پشت یوتیوب و X است: ۶ دپارتمان، یک بازرس کل با حق وتوی الزام‌آور، اسپرینت ۹۰ روزهٔ اوتلایر و موتور ۲۵ ویدیوی بلند.</p>',
       '    <div class="btn-row">',
-      '      <a class="btn btn-ember" href="' + DATA.brand.studioUrl + '" target="_blank" rel="noopener">' + ICON.studio + ' Open YouTube Studio</a>',
-      '      <a class="btn btn-ghost" href="' + DATA.brand.channelUrl + '" target="_blank" rel="noopener">' + ICON.youtube + ' YouTube Channel</a>',
+      '      <a class="btn btn-ember" href="' + DATA.brand.studioUrl + '" target="_blank" rel="noopener">' + ICON.studio + ' باز کردن YouTube Studio</a>',
+      '      <a class="btn btn-ghost" href="' + DATA.brand.channelUrl + '" target="_blank" rel="noopener">' + ICON.youtube + ' کانال یوتیوب</a>',
       '      <a class="btn btn-ghost" href="' + DATA.brand.xUrl + '" target="_blank" rel="noopener">' + ICON.x + ' X ' + esc(DATA.brand.handle) + '</a>',
-      '      <button class="btn btn-outline-gold" data-action="goto" data-route="sync" type="button">' + ICON.sync + ' Asra Brain Sync</button>',
+      '      <button class="btn btn-outline-gold" data-action="goto" data-route="sync" type="button">' + ICON.sync + ' همگام‌سازی آسرا</button>',
       '    </div>',
-      '    <div class="hero-meta"><span><strong>32</strong> AGENTS</span><span><strong>6</strong> DEPARTMENTS</span><span><strong>QA-31</strong> VETO ACTIVE</span><span><strong>' + pillarsDone + '/5</strong> WEEK ' + w + ' PILLARS</span><span><strong>' + num(k.xFollowers) + '</strong> X FOLLOWERS</span></div>',
+      '    <div class="hero-meta"><span><strong>' + fa(32) + '</strong> ایجنت</span><span><strong>۶</strong> دپارتمان</span><span><strong>QA-31</strong> وتوی فعال</span><span><strong>' + fa(pillarsDone) + '/۵</strong> ستون‌های هفتهٔ ' + fa(w) + '</span><span><strong>' + num(k.xFollowers) + '</strong> فالوور X</span></div>',
       '  </div>',
       '</section>',
 
+      scheduleBlock(),
+
       '<section class="section">',
-      '  <div class="section-head"><div><div class="eyebrow">Mission control</div><h2>Live KPIs</h2><p class="sub">Milestones from the 2026 growth roadmap: 1,000 subscribers + 4,000 watch hours (Early YPP at 500 + 3,000; or 10M Shorts views in 90 days).</p></div>',
-      '  <div class="right"><button class="btn btn-sm btn-outline-gold" data-action="toggle-kpi-edit" type="button">' + (ui.kpiEdit ? 'Close editor' : 'Update KPIs') + '</button></div></div>',
+      '  <div class="section-head"><div><div class="eyebrow">کنترل مأموریت</div><h2>KPIهای زنده</h2><p class="sub">نقاط عطف نقشه راه ۲۰۲۶: ۱٬۰۰۰ سابسکرایبر + ۴٬۰۰۰ ساعت تماشا (Early YPP در ۵۰۰ + ۳٬۰۰۰؛ یا ۱۰ میلیون بازدید شورتس در ۹۰ روز).</p></div>',
+      '  <div class="right"><button class="btn btn-sm btn-outline-gold" data-action="toggle-kpi-edit" type="button">' + (ui.kpiEdit ? 'بستن ویرایشگر' : 'به‌روزرسانی KPIها') + '</button></div></div>',
       '  <div class="kpi-grid">' + kpiCards() + '</div>',
       kpiForm,
       '</section>',
 
-      '<section class="section">',
-      '  <div class="section-head"><div><div class="eyebrow">Scheduled launches</div><h2>Launch clock</h2><p class="sub">Pilot #01 drops on 29 Dec 2026 (16:00 long-form · 20:30 Short, Tehran). Pilot #02 is package-ready with rendering paused until Pilot #01 is reviewed.</p></div>',
-      '  <div class="right"><span class="chip chip-green"><span class="dot" style="width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block"></span> Live countdown</span></div></div>',
-      '  <div class="grid grid-3">' + launchesBlock() + '</div>',
-      '</section>',
+      architectureOverview(),
 
       '<section class="section">',
       '  <div class="grid grid-2">',
       '    <div class="card">',
-      '      <div class="card-kicker">Fast lanes</div>',
-      '      <div class="card-title">Quick links</div>',
+      '      <div class="card-kicker">مسیرهای سریع</div>',
+      '      <div class="card-title">لینک‌های سریع</div>',
       '      <div class="grid grid-2 mt-12">',
-      '        <a class="link-tile" href="' + DATA.brand.studioUrl + '" target="_blank" rel="noopener"><span class="lt-icon">' + ICON.studio + '</span><span><span class="lt-name">YouTube Studio</span><span class="lt-sub">Analytics · uploads</span></span><span class="lt-arrow">' + ICON.arrow + '</span></a>',
-      '        <a class="link-tile" href="' + DATA.brand.channelUrl + '" target="_blank" rel="noopener"><span class="lt-icon">' + ICON.youtube + '</span><span><span class="lt-name">YouTube Channel</span><span class="lt-sub">@AscentAndAshes</span></span><span class="lt-arrow">' + ICON.arrow + '</span></a>',
-      '        <a class="link-tile" href="' + DATA.brand.xUrl + '" target="_blank" rel="noopener"><span class="lt-icon">' + ICON.x + '</span><span><span class="lt-name">X (Twitter)</span><span class="lt-sub">@AscentAndAshes</span></span><span class="lt-arrow">' + ICON.arrow + '</span></a>',
-      '        <a class="link-tile" href="' + DATA.brand.notionUrl + '" target="_blank" rel="noopener"><span class="lt-icon">' + ICON.notion + '</span><span><span class="lt-name">Notion HQ</span><span class="lt-sub">Company HQ · databases</span></span><span class="lt-arrow">' + ICON.arrow + '</span></a>',
+      '        <a class="link-tile" href="' + DATA.brand.studioUrl + '" target="_blank" rel="noopener"><span class="lt-icon">' + ICON.studio + '</span><span><span class="lt-name">YouTube Studio</span><span class="lt-sub">تحلیل · آپلود</span></span><span class="lt-arrow">' + ICON.arrow + '</span></a>',
+      '        <a class="link-tile" href="' + DATA.brand.channelUrl + '" target="_blank" rel="noopener"><span class="lt-icon">' + ICON.youtube + '</span><span><span class="lt-name">کانال یوتیوب</span><span class="lt-sub">@AscentAndAshes</span></span><span class="lt-arrow">' + ICON.arrow + '</span></a>',
+      '        <a class="link-tile" href="' + DATA.brand.xUrl + '" target="_blank" rel="noopener"><span class="lt-icon">' + ICON.x + '</span><span><span class="lt-name">X (توییتر)</span><span class="lt-sub">@AscentAndAshes</span></span><span class="lt-arrow">' + ICON.arrow + '</span></a>',
+      '        <a class="link-tile" href="' + DATA.brand.notionUrl + '" target="_blank" rel="noopener"><span class="lt-icon">' + ICON.notion + '</span><span><span class="lt-name">Notion HQ</span><span class="lt-sub">Company HQ · دیتابیس‌ها</span></span><span class="lt-arrow">' + ICON.arrow + '</span></a>',
       '      </div>',
       '      <hr class="hr">',
-      '      <div class="callout info command-note"><strong>Brain Sync:</strong> this app is a static PWA. Use <strong>Copy … command</strong> buttons to send clean structured instructions to Asra in Pickle chat, and move state with <span class="mono">' + STATE_FILE + '</span> in the <a href="#/sync">Asra Sync</a> tab. Live direct execution runs in the Pickle Mini-App “Ascent &amp; Ashes HQ”.</div>',
+      '      <div class="callout info command-note"><strong>پل دادهٔ زنده:</strong> این اپ وضعیت زنده را از <span class="mono">data/live-state.json</span> می‌خواند؛ هر وقت آسرا آن فایل را در گیت‌هاب به‌روز کند، اپ در همان بار بعدی نمایش می‌دهد. <strong>اجرای مستقیم زنده</strong> در مینی‌اپ Pickle «استودیو Ascent &amp; Ashes» انجام می‌شود و وضعیت با همین فایل و دستورهای کلیپ‌بورد همگام می‌شود.</div>',
       '    </div>',
       '    <div class="card">',
-      '      <div class="card-kicker">Next best actions</div>',
-      '      <div class="card-title">Today’s moves</div>',
+      '      <div class="card-kicker">بهترین اقدام‌های بعدی</div>',
+      '      <div class="card-title">حرکت‌های امروز</div>',
       '      <div class="action-list mt-12">' + actions + '</div>',
       '    </div>',
       '  </div>',
@@ -743,11 +966,11 @@
       '<section class="section">',
       '  <div class="grid grid-2">',
       '    <div class="card">',
-      '      <div class="section-head" style="margin-bottom:8px"><div><div class="card-kicker">Content pipeline</div><div class="card-title">Slate snapshot</div></div><button class="btn btn-sm btn-ghost" data-action="goto" data-route="pipeline" type="button">Open pipeline ' + ICON.arrow + '</button></div>',
+      '      <div class="section-head" style="margin-bottom:8px"><div><div class="card-kicker">پایپ‌لاین محتوا</div><div class="card-title">عکس لحظه‌ای اسلیت</div></div><button class="btn btn-sm btn-ghost" data-action="goto" data-route="pipeline" type="button">باز کردن پایپ‌لاین ' + ICON.arrow + '</button></div>',
       '      <div class="action-list">' + snapshot + '</div>',
       '    </div>',
       '    <div class="card">',
-      '      <div class="section-head" style="margin-bottom:8px"><div><div class="card-kicker">The newsroom</div><div class="card-title">Org at a glance</div></div><button class="btn btn-sm btn-ghost" data-action="goto" data-route="agents" type="button">All 32 agents ' + ICON.arrow + '</button></div>',
+      '      <div class="section-head" style="margin-bottom:8px"><div><div class="card-kicker">اتاق خبر</div><div class="card-title">سازمان در یک نگاه</div></div><button class="btn btn-sm btn-ghost" data-action="goto" data-route="agents" type="button">همهٔ ۳۲ ایجنت ' + ICON.arrow + '</button></div>',
       '      ' + orgRows,
       '    </div>',
       '  </div>',
@@ -755,24 +978,27 @@
 
       '<section class="section">',
       '  <div class="card card-gold">',
-      '    <div class="card-kicker">Company-wide directive · issued ' + esc(DATA.directive.issued) + '</div>',
-      '    <div class="card-title">' + esc(DATA.directive.title) + '</div>',
-      '    <p class="mt-8" style="color:var(--text-2);max-width:1000px">' + esc(DATA.directive.statement) + '</p>',
-      '    <div class="btn-row mt-12">' + DATA.directive.guardrails.map(function (g) { return '<span class="chip chip-gold">' + esc(g) + '</span>'; }).join('') + '</div>',
-      '    <div class="btn-row mt-12"><button class="btn btn-sm btn-outline-gold" data-action="copy-command" data-cmd="directive" type="button">' + ICON.copy + ' Copy directive brief command</button></div>',
+      '    <div class="card-kicker">فرمان سراسری شرکت · صادرشده در ' + fmtDate(DATA.directive.issued) + '</div>',
+      '    <div class="card-title">' + esc(DATA.directive.title_fa) + '</div>',
+      '    <p class="mt-8" style="color:var(--text-2);max-width:1000px">' + esc(DATA.directive.statement_fa) + '</p>',
+      '    <div class="btn-row mt-12">' + DATA.directive.guardrails_fa.map(function (g) { return '<span class="chip chip-gold" style="white-space:normal">' + esc(g) + '</span>'; }).join('') + '</div>',
+      '    <div class="btn-row mt-12"><button class="btn btn-sm btn-outline-gold" data-action="copy-command" data-cmd="directive" type="button">' + ICON.copy + ' کپی دستور ابلاغ فرمان</button></div>',
       '  </div>',
-      '</section>'
+      '</section>',
+
+      logsBlock()
     ].join('\n');
   }
 
-  /* ------------------------------------------------------------------ VIEW: Agents */
+  /* ------------------------------------------------------------------ VIEW: ۳۲ ایجنت */
   function agentMatches(a) {
     if (ui.agentDept !== 'all' && a.dept !== ui.agentDept) return false;
+    if (ui.agentTier !== 'all' && a.tier !== ui.agentTier) return false;
     if (ui.agentLeadsOnly && !(a.lead || a.stratLead)) return false;
     if (ui.agentVetoOnly && !a.veto) return false;
     if (ui.agentSearch) {
       var q = ui.agentSearch.toLowerCase();
-      var hay = (a.id + ' ' + a.name + ' ' + a.role + ' ' + getDeptName(a.dept) + ' ' + a.kpis.join(' ')).toLowerCase();
+      var hay = (a.id + ' ' + a.name + ' ' + a.role + ' ' + a.role_fa + ' ' + getDeptName(a.dept) + ' ' + a.kpis_fa.join(' ')).toLowerCase();
       if (hay.indexOf(q) === -1) return false;
     }
     return true;
@@ -781,34 +1007,33 @@
   function agentCard(a) {
     var st = agentStatus(a.id);
     var badges = [];
-    if (a.veto) badges.push('<span class="veto-ribbon">⚖ Veto Power</span>');
-    if (a.lead) badges.push('<span class="chip chip-gold">Dept Lead</span>');
-    if (a.stratLead) badges.push('<span class="chip chip-steel">Strategy Lead</span>');
+    if (a.veto) badges.push('<span class="veto-ribbon">⚖ حق وتو</span>');
+    if (a.lead) badges.push('<span class="chip chip-gold">سرپرست دپارتمان</span>');
+    if (a.stratLead) badges.push('<span class="chip chip-steel">رهبر استراتژی</span>');
+    badges.push(tierChip(a.tier));
     badges.push('<span class="chip chip-muted">' + esc(getDeptName(a.dept)) + '</span>');
-    var authority = a.veto ? '<ul class="authority" style="margin:4px 0 0;padding-left:16px">' +
-      '<li><strong>حراست</strong> — account &amp; copyright security (2FA, Content ID, strike log)</li>' +
-      '<li><strong>تحقیق متقابل</strong> — cross-checking &amp; deep counter-research on every number</li>' +
-      '<li><strong>ایرادگیری</strong> — fault-finding &amp; technical debugging of code, scripts, A/V and SEO</li>' +
-      '<li><strong>حق وتو</strong> — binding veto over the outputs of all 31 other agents before publish</li>' +
-      '</ul>' : '';
+    var authority = '';
+    if (a.veto && a.authority_fa && a.authority_fa.length) {
+      authority = '<ul class="authority small" style="margin:4px 0 0;line-height:1.65">' + a.authority_fa.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
+    }
     return [
       '<article class="agent-card' + (a.veto ? ' veto' : '') + (st === 'standby' ? ' is-standby' : '') + '" data-agent-card="' + a.id + '">',
       '  <div class="agent-top"><span class="agent-id">' + esc(a.id) + '</span>' + badges.join('') + '</div>',
-      '  <div><h3 class="agent-name">' + esc(a.name) + '</h3><div class="agent-role">' + esc(a.role) + '</div></div>',
+      '  <div><h3 class="agent-name">' + esc(a.name) + '</h3><div class="agent-role">' + esc(a.role_fa) + '</div></div>',
       authority,
       '  <details class="ep-actions">',
-      '    <summary>Mandate, KPIs &amp; deliverables</summary>',
+      '    <summary>شرح وظیفه، KPIها و تحویلی‌ها</summary>',
       '    <div class="ep-actions-inner agent-details">',
-      '      <h5>YouTube + X growth mandate</h5>',
-      '      <p class="small muted">Jointly accountable for growing BOTH YouTube (' + esc(DATA.brand.handle) + ') and X (' + esc(DATA.brand.handle) + ') — every deliverable states how it drives YouTube views, subscribers and watch time AND X reach, followers and click-through.' + (a.lead || a.stratLead ? ' Leads the weekly high-CTR idea backlog review (≥ 5 scored open ideas).' : '') + (a.veto ? ' Audits the daily organic-engagement log for anti-spam guardrails.' : '') + '</p>',
-      '      <h5 style="margin-top:8px">KPIs</h5><ul class="kpi-list">' + a.kpis.map(function (k) { return '<li>' + esc(k) + '</li>'; }).join('') + '</ul>',
-      '      <h5 style="margin-top:8px">Key outputs</h5><ul>' + a.outputs.slice(0, 5).map(function (o) { return '<li>' + esc(o) + '</li>'; }).join('') + '</ul>',
-      '      <h5>Inputs</h5><ul>' + a.inputs.slice(0, 4).map(function (o) { return '<li>' + esc(o) + '</li>'; }).join('') + '</ul>',
+      '      <h5>مأموریت رشد یوتیوب + X</h5>',
+      '      <p class="small muted">مشترکاً پاسخگوی رشد هر دو پلتفرم یوتیوب (' + esc(DATA.brand.handle) + ') و X (' + esc(DATA.brand.handle) + ') — هر تحویلی می‌گوید چطور بازدید، سابسکرایبر و ساعت تماشای یوتیوب و همچنین دسترسی، فالوور و نرخ کلیک X را رشد می‌دهد.' + (a.lead || a.stratLead ? ' رهبر بازبینی هفتگی بانک ایدهٔ CTR بالا (≥ ۵ ایدهٔ باز امتیازدهی‌شده).' : '') + (a.veto ? ' لاگ تعامل ارگانیک روزانه را برای مرزهای ضد اسپم بازرسی می‌کند.' : '') + '</p>',
+      '      <h5 style="margin-top:8px">KPIها</h5><ul class="kpi-list">' + a.kpis_fa.map(function (k) { return '<li>' + esc(k) + '</li>'; }).join('') + '</ul>',
+      '      <h5 style="margin-top:8px">خروجی‌های کلیدی</h5><ul>' + a.outputs_fa.slice(0, 5).map(function (o) { return '<li>' + esc(o) + '</li>'; }).join('') + '</ul>',
+      '      <h5>ورودی‌ها</h5><ul>' + a.inputs_fa.slice(0, 4).map(function (o) { return '<li>' + esc(o) + '</li>'; }).join('') + '</ul>',
       '    </div>',
       '  </details>',
       '  <div class="agent-foot">',
-      '    <button class="status-toggle ' + st + '" data-action="cycle-agent" data-agent="' + a.id + '" type="button" title="Click to toggle status: Active → Focus → Standby"><span class="sd"></span>' + st + '</button>',
-      '    <button class="btn btn-xs btn-outline-gold" data-action="copy-command" data-cmd="agent_assign" data-agent="' + a.id + '" type="button">' + ICON.copy + ' Copy Asra command</button>',
+      '    <button class="status-toggle ' + st + '" data-action="cycle-agent" data-agent="' + a.id + '" type="button" title="برای تغییر وضعیت کلیک کن: فعال → تمرکز → آماده‌به‌کار"><span class="sd"></span>' + (st === 'active' ? 'فعال' : st === 'focus' ? 'تمرکز' : 'آماده‌به‌کار') + '</button>',
+      '    <button class="btn btn-xs btn-outline-gold" data-action="copy-command" data-cmd="agent_assign" data-agent="' + a.id + '" type="button">' + ICON.copy + ' کپی دستور آسرا</button>',
       '  </div>',
       '</article>'
     ].join('\n');
@@ -819,14 +1044,19 @@
       if (a.veto !== b.veto) return a.veto ? -1 : 1;
       return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
     });
-    if (!list.length) return '<div class="card"><p class="muted">No agents match this filter. Try clearing the search or department filter.</p></div>';
+    if (!list.length) return '<div class="card"><p class="muted">هیچ ایجنتی با این فیلتر پیدا نشد. جست‌وجو یا فیلتر دپارتمان را پاک کن.</p></div>';
     return list.map(agentCard).join('\n');
   }
 
   function renderAgents() {
-    var deptChips = '<button class="filter-chip' + (ui.agentDept === 'all' ? ' active' : '') + '" data-action="agent-dept" data-dept="all" type="button">All 32</button>' +
+    var deptChips = '<button class="filter-chip' + (ui.agentDept === 'all' ? ' active' : '') + '" data-action="agent-dept" data-dept="all" type="button">همهٔ ۳۲</button>' +
       DATA.departments.map(function (d) {
-        return '<button class="filter-chip' + (ui.agentDept === d.id ? ' active' : '') + '" data-action="agent-dept" data-dept="' + d.id + '" type="button">' + esc(d.name) + ' · ' + d.count + '</button>';
+        return '<button class="filter-chip' + (ui.agentDept === d.id ? ' active' : '') + '" data-action="agent-dept" data-dept="' + d.id + '" type="button">' + esc(d.name_fa || d.name) + ' · ' + fa(d.count) + '</button>';
+      }).join('');
+
+    var tierChips = '<button class="filter-chip' + (ui.agentTier === 'all' ? ' active' : '') + '" data-action="agent-tier" data-tier="all" type="button">همهٔ سطح‌ها</button>' +
+      (DATA.tiers || []).map(function (t) {
+        return '<button class="filter-chip' + (ui.agentTier === t.id ? ' active' : '') + '" data-action="agent-tier" data-tier="' + t.id + '" type="button">' + esc(t.label_fa) + ' ' + fa(t.agentCount) + '</button>';
       }).join('');
 
     var orgTiles = DATA.departments.map(function (d) {
@@ -835,9 +1065,9 @@
       var isVeto = agents.some(function (a) { return a.veto; });
       return [
         '<button class="org-tile' + (ui.agentDept === d.id ? ' active' : '') + (isVeto ? ' veto-tile' : '') + '" data-action="filter-dept" data-dept="' + d.id + '" type="button">',
-        '  <div class="dept-n"><span>' + esc(d.name) + '</span><span class="cnt">' + d.count + '</span></div>',
-        '  <div class="dept-mandate">' + esc(d.mandate) + '</div>',
-        '  <div class="dept-lead">LEAD · ' + esc(leads.map(function (a) { return a.id + ' ' + a.name; }).join(' / ') || '—') + '</div>',
+        '  <div class="dept-n"><span>' + esc(d.name_fa || d.name) + '</span><span class="cnt">' + fa(d.count) + '</span></div>',
+        '  <div class="dept-mandate">' + esc(d.mandate_fa) + '</div>',
+        '  <div class="dept-lead">سرپرست · ' + esc(leads.map(function (a) { return a.id + ' ' + a.name; }).join(' / ') || '—') + '</div>',
         '</button>'
       ].join('');
     }).join('');
@@ -846,39 +1076,49 @@
 
     return [
       '<div class="page-head">',
-      '  <div><div class="eyebrow">Org chart &amp; directory</div><h1>The 32-Agent Newsroom</h1>',
-      '  <p class="lede">Six departments, one gated six-stage pipeline, and QA-31 Guardrail — Inspector General with binding veto over all 31 other agents before anything is published. Every agent is jointly accountable for growing BOTH YouTube and X.</p></div>',
-      '  <div class="page-actions"><button class="btn btn-sm btn-outline-gold" data-action="copy-command" data-cmd="agent_assign" data-agent="QA-31" type="button">' + ICON.copy + ' QA-31 task command</button><button class="btn btn-sm btn-ember" data-action="copy-command" data-cmd="directive" type="button">' + ICON.copy + ' Brief all 32 agents</button></div>',
+      '  <div><div class="eyebrow">چارت سازمانی و دایرکتوری</div><h1>اتاق خبر ۳۲ ایجنتی</h1>',
+      '  <p class="lede">شش دپارتمان، یک پایپ‌لاین ۶ مرحله‌ای دروازه‌دار و QA-31 Guardrail — بازرس کل با حق وتوی الزام‌آور بر هر ۳۱ ایجنت دیگر پیش از انتشار. هر ایجنت مشترکاً پاسخگوی رشد هر دو پلتفرم یوتیوب و X است.</p></div>',
+      '  <div class="page-actions"><button class="btn btn-sm btn-outline-gold" data-action="copy-command" data-cmd="agent_assign" data-agent="QA-31" type="button">' + ICON.copy + ' دستور کار QA-31</button><button class="btn btn-sm btn-ember" data-action="copy-command" data-cmd="directive" type="button">' + ICON.copy + ' ابلاغ به همهٔ ۳۲ ایجنت</button></div>',
       '</div>',
 
       '<section class="section">',
       '  <div class="stat-row" style="margin-bottom:14px">',
-      '    <div class="stat"><span class="sv">32</span><span class="sl">Agents</span></div>',
-      '    <div class="stat"><span class="sv">6</span><span class="sl">Departments</span></div>',
-      '    <div class="stat"><span class="sv">6</span><span class="sl">Department leads</span></div>',
-      '    <div class="stat"><span class="sv ember">1</span><span class="sl">Inspector General · veto</span></div>',
-      '    <div class="stat"><span class="sv">6</span><span class="sl">Gated pipeline stages</span></div>',
+      '    <div class="stat"><span class="sv">۳۲</span><span class="sl">ایجنت</span></div>',
+      '    <div class="stat"><span class="sv">۶</span><span class="sl">دپارتمان</span></div>',
+      '    <div class="stat"><span class="sv">۶</span><span class="sl">سرپرست دپارتمان</span></div>',
+      '    <div class="stat"><span class="sv ember">۱</span><span class="sl">بازرس کل · وتو</span></div>',
+      '    <div class="stat"><span class="sv">۶</span><span class="sl">مرحلهٔ دروازه‌دار</span></div>',
       '  </div>',
       '  <div class="org-ceo">',
       '    <button class="org-tile' + (ui.agentDept === 'management' ? ' active' : '') + '" data-action="filter-dept" data-dept="management" type="button" style="width:100%">',
-      '      <div class="dept-n"><span>' + esc(ceo.id) + ' ' + esc(ceo.name) + ' — Showrunner &amp; CEO</span><span class="cnt">◆</span></div>',
-      '      <div class="dept-mandate">Holds the editorial thesis and greenlights every topic: named original thesis, ≥ 2 primary sources, a reason Tier-1 clicks now. Chairs the weekly high-CTR idea backlog review.</div>',
-      '      <div class="dept-lead">STRATEGY LEAD · MGT-01 Northstar + MGT-03 Horizon</div>',
+      '      <div class="dept-n"><span>' + esc(ceo.id) + ' ' + esc(ceo.name) + ' — مجری ارشد و مدیرعامل</span><span class="cnt">◆</span></div>',
+      '      <div class="dept-mandate">تز تحریریه را نگه می‌دارد و به هر سوژه چراغ سبز می‌دهد: تز اصیل نام‌دار، ≥ ۲ منبع دست‌اول، و دلیلی که چرا همین حالا کلیک می‌خورد. رئیس بازبینی هفتگی بانک ایدهٔ CTR بالا.</div>',
+      '      <div class="dept-lead">رهبر استراتژی · MGT-01 Northstar + MGT-03 Horizon</div>',
       '    </button>',
       '  </div>',
-      '  <div class="org-connector">▼ &nbsp; 6 departments · 32 agents · QA-31 binding veto &nbsp; ▼</div>',
+      '  <div class="org-connector">▼ &nbsp; ۶ دپارتمان · ۳۲ ایجنت · حق وتوی الزام‌آور QA-31 &nbsp; ▼</div>',
       '  <div class="org-grid">' + orgTiles + '</div>',
       '</section>',
 
-      '<section class="section" id="directory">',
-      '  <div class="section-head"><div><div class="eyebrow">Directory</div><h2>Agent roster</h2><p class="sub">Filter by department, search by name, role or KPI. Click a status pill to cycle Active → Focus → Standby; click “Copy Asra command” to hand the agent its next task in Pickle chat.</p></div></div>',
-      '  <div class="toolbar">',
-      '    <div class="search-box"><label class="sr-only" for="agent-search">Search agents</label>' + ICON.search + '<input id="agent-search" type="search" placeholder="Search agents, roles, KPIs…" value="' + esc(ui.agentSearch) + '" data-input="agent-search" autocomplete="off"></div>',
-      '    <div class="filter-chips">' + deptChips + '</div>',
-      '    <button class="filter-chip' + (ui.agentLeadsOnly ? ' active ember' : '') + '" data-action="toggle-leads" type="button">★ Leads only</button>',
-      '    <button class="filter-chip' + (ui.agentVetoOnly ? ' active ember' : '') + '" data-action="toggle-veto" type="button">⚖ Veto only</button>',
+      '<section class="section">',
+      '  <div class="section-head"><div><div class="eyebrow">دروازهٔ ریسک ۴ سطحی · Human-in-the-Loop</div><h2>طبقه‌بندی ریسک ایجنت‌ها</h2><p class="sub">هر ایجنت در یکی از چهار سطح است؛ با کلیک روی هر سطح، دایرکتوری فیلتر می‌شود: خودکار ۱۲ · اطلاع‌رسانی ۱ · پیش‌نویس ۱۶ · قفل انسانی ۳.</p></div></div>',
+      '  <div class="tier-grid">',
+      (DATA.tiers || []).map(function (t) {
+        return '<div class="tier-card t-' + t.id + '" data-tier="' + t.id + '"><div class="tier-head"><span class="tier-name">' + esc(t.label_fa) + '</span><span class="tier-count">' + fa(t.agentCount) + '</span></div><div class="tier-sub">' + fa(t.agentCount) + ' ایجنت · ' + fa(t.actionCount) + ' اقدام</div><div class="tier-desc">' + esc(t.summary_fa) + '</div><div class="tier-examples">مثال: ' + esc((t.examples_fa || []).join(' · ')) + '</div></div>';
+      }).join(''),
       '  </div>',
-      '  <div class="section-head" style="margin-bottom:10px"><div class="mono faint" style="font-size:11px" id="agent-count"></div><button class="btn btn-xs btn-ghost" data-action="reset-agent-filters" type="button">Reset filters</button></div>',
+      '</section>',
+
+      '<section class="section" id="directory">',
+      '  <div class="section-head"><div><div class="eyebrow">دایرکتوری</div><h2>فهرست ایجنت‌ها</h2><p class="sub">با دپارتمان و سطح ریسک فیلتر کن، با نام، نقش یا KPI جست‌وجو کن. روی دکمهٔ وضعیت بزن تا بین فعال → تمرکز → آماده‌به‌کار بچرخد؛ «کپی دستور آسرا» کار بعدی ایجنت را در چت Pickle به او می‌سپارد.</p></div></div>',
+      '  <div class="toolbar">',
+      '    <div class="search-box"><label class="sr-only" for="agent-search">جست‌وجوی ایجنت‌ها</label>' + ICON.search + '<input id="agent-search" type="search" placeholder="جست‌وجوی ایجنت، نقش، KPI…" value="' + esc(ui.agentSearch) + '" data-input="agent-search" autocomplete="off"></div>',
+      '    <div class="filter-chips">' + deptChips + '</div>',
+      '    <div class="filter-chips">' + tierChips + '</div>',
+      '    <button class="filter-chip' + (ui.agentLeadsOnly ? ' active ember' : '') + '" data-action="toggle-leads" type="button">★ فقط سرپرست‌ها</button>',
+      '    <button class="filter-chip' + (ui.agentVetoOnly ? ' active ember' : '') + '" data-action="toggle-veto" type="button">⚖ فقط حق وتو</button>',
+      '  </div>',
+      '  <div class="section-head" style="margin-bottom:10px"><div class="mono faint" style="font-size:11px" id="agent-count"></div><button class="btn btn-xs btn-ghost" data-action="reset-agent-filters" type="button">پاک کردن فیلترها</button></div>',
       '  <div class="agent-grid" id="agent-results">' + agentResultsHtml() + '</div>',
       '</section>'
     ].join('\n');
@@ -890,14 +1130,14 @@
     res.innerHTML = agentResultsHtml();
     var list = DATA.agents.filter(agentMatches);
     var cnt = document.getElementById('agent-count');
-    if (cnt) cnt.textContent = 'SHOWING ' + list.length + ' OF ' + DATA.agents.length + ' AGENTS';
+    if (cnt) cnt.textContent = 'نمایش ' + fa(list.length) + ' از ' + fa(DATA.agents.length) + ' ایجنت';
   }
 
-  /* ------------------------------------------------------------------ VIEW: Pipeline */
+  /* ------------------------------------------------------------------ VIEW: پایپ‌لاین و QA-31 */
   function stageRow(ep) {
     return '<div class="stage-row">' + STAGES.map(function (s) {
       var done = !!(ep.stages && ep.stages[s.id]);
-      return '<button class="stage-toggle' + (done ? ' done' : '') + (s.id === 'qa' ? ' stage-qa' : '') + '" data-action="toggle-stage" data-ep="' + esc(ep.id) + '" data-stage="' + s.id + '" type="button" title="Toggle ' + esc(s.label) + '">' +
+      return '<button class="stage-toggle' + (done ? ' done' : '') + (s.id === 'qa' ? ' stage-qa' : '') + '" data-action="toggle-stage" data-ep="' + esc(ep.id) + '" data-stage="' + s.id + '" type="button" title="تغییر ' + esc(s.label) + '">' +
         '<span class="tick">' + (done ? '✓' : '') + '</span>' + esc(s.label) + '</button>';
     }).join('') + '</div>';
   }
@@ -908,30 +1148,31 @@
       ? '<div class="ep-thumb" style="' + thumbStyle(ep) + '"></div>'
       : '<div class="ep-thumb"><div class="th-fallback">' + esc((ep.subject || ep.code || 'A&A').slice(0, 18)) + '</div></div>';
     var eid = esc(ep.id);
+    var scoreChip = (ep.score != null) ? '<span class="chip chip-green">روبریک ' + fa(ep.score) + '/' + fa(ep.maxScore || 100) + '</span>' : '';
     return [
       '<article class="ep-card" data-episode="' + eid + '">',
       '  ' + thumb,
       '  <div class="ep-body">',
-      '    <div class="ep-sub"><span class="chip chip-gold" style="position:static">' + esc(ep.code) + '</span><span>' + esc(ep.subject || '') + '</span><span>· ' + esc(ep.format || 'Long-form') + '</span></div>',
+      '    <div class="ep-sub"><span class="chip chip-gold" style="position:static">' + esc(ep.code) + '</span><span>' + esc(ep.subject || '') + '</span><span>· ' + esc(ep.format || '') + '</span></div>',
       '    <h3 class="ep-title">' + esc(ep.title) + '</h3>',
-      '    <div class="ep-sub"><span>' + (ep.publishDate ? esc(publishLabel(ep)) : 'No publish date') + '</span></div>',
+      '    <div class="ep-sub"><span>' + (ep.publishDate ? esc(publishLabel(ep)) : 'بدون تاریخ انتشار') + '</span></div>',
       '    ' + (ep.thesis ? '<p class="ep-thesis">' + esc(ep.thesis) + '</p>' : ''),
       '    ' + stageRow(ep),
-      '    <div class="ep-progress"><div class="bar slim"><div class="bar-fill' + (sc === 6 ? ' green' : '') + '" style="width:' + (sc / 6 * 100) + '%"></div></div><span>' + sc + '/6</span></div>',
+      '    <div class="ep-progress"><div class="bar slim"><div class="bar-fill' + (sc === 6 ? ' green' : '') + '" style="width:' + (sc / 6 * 100) + '%"></div></div><span>' + fa(sc) + '/۶</span></div>',
       '    <div class="flex between center gap-8" style="flex-wrap:wrap">',
-      '      <label class="field" style="flex:1;min-width:120px"><span class="lbl" style="position:absolute;left:-9999px">Status</span><select data-change="ep-status" data-ep="' + eid + '" aria-label="Episode status">' + KANBAN_COLS.map(function (s) { return '<option value="' + s + '"' + (ep.status === s ? ' selected' : '') + '>' + STATUS[s].label + '</option>'; }).join('') + '</select></label>',
-      '      ' + qaChip(ep),
+      '      <label class="field" style="flex:1;min-width:120px"><span class="sr-only">وضعیت</span><select data-change="ep-status" data-ep="' + eid + '" aria-label="وضعیت اپیزود">' + KANBAN_COLS.map(function (s) { return '<option value="' + s + '"' + (ep.status === s ? ' selected' : '') + '>' + STATUS[s].label + '</option>'; }).join('') + '</select></label>',
+      '      <div class="btn-row" style="gap:4px">' + qaChip(ep) + scoreChip + '</div>',
       '    </div>',
       '    <details class="ep-actions">',
-      '      <summary>Asra commands &amp; edit</summary>',
+      '      <summary>دستورهای آسرا و ویرایش</summary>',
       '      <div class="ep-actions-inner">',
-      '        <button class="btn btn-xs btn-gold" data-action="copy-command" data-cmd="ep_render" data-ep="' + eid + '" type="button">' + ICON.play + ' Render command</button>',
-      '        <button class="btn btn-xs btn-outline-gold" data-action="copy-command" data-cmd="ep_qa" data-ep="' + eid + '" type="button">' + ICON.copy + ' QA-31 audit command</button>',
-      '        <button class="btn btn-xs btn-ghost" data-action="copy-command" data-cmd="ep_upload" data-ep="' + eid + '" type="button">' + ICON.copy + ' Upload command</button>',
-      '        <button class="btn btn-xs btn-ghost" data-action="copy-command" data-cmd="ep_xpromo" data-ep="' + eid + '" type="button">' + ICON.copy + ' X promo command</button>',
-      '        <button class="btn btn-xs btn-ghost" data-action="copy-command" data-cmd="ep_notion" data-ep="' + eid + '" type="button">' + ICON.copy + ' Notion sync command</button>',
-      '        <button class="btn btn-xs btn-ghost" data-action="edit-episode" data-ep="' + eid + '" type="button">Edit episode</button>',
-      '        ' + (ep.longUrl ? '<a class="btn btn-xs btn-ghost" href="' + esc(ep.longUrl) + '" target="_blank" rel="noopener">Open on YouTube</a>' : ''),
+      '        <button class="btn btn-xs btn-gold" data-action="copy-command" data-cmd="ep_render" data-ep="' + eid + '" type="button">' + ICON.play + ' دستور رندر</button>',
+      '        <button class="btn btn-xs btn-outline-gold" data-action="copy-command" data-cmd="ep_qa" data-ep="' + eid + '" type="button">' + ICON.copy + ' دستور بازرسی QA-31</button>',
+      '        <button class="btn btn-xs btn-ghost" data-action="copy-command" data-cmd="ep_upload" data-ep="' + eid + '" type="button">' + ICON.copy + ' دستور آپلود</button>',
+      '        <button class="btn btn-xs btn-ghost" data-action="copy-command" data-cmd="ep_xpromo" data-ep="' + eid + '" type="button">' + ICON.copy + ' دستور تبلیغ X</button>',
+      '        <button class="btn btn-xs btn-ghost" data-action="copy-command" data-cmd="ep_notion" data-ep="' + eid + '" type="button">' + ICON.copy + ' دستور همگام‌سازی Notion</button>',
+      '        <button class="btn btn-xs btn-ghost" data-action="edit-episode" data-ep="' + eid + '" type="button">ویرایش اپیزود</button>',
+      '        ' + (ep.longUrl ? '<a class="btn btn-xs btn-ghost" href="' + esc(ep.longUrl) + '" target="_blank" rel="noopener">باز کردن در یوتیوب</a>' : ''),
       '      </div>',
       '    </details>',
       '  </div>',
@@ -945,18 +1186,136 @@
       return [
         '<tr>',
         '  <td><span class="ep-title">' + esc(ep.code) + ' · ' + esc(ep.title) + '</span><span class="cell-sub">' + esc(ep.subject || '') + ' · ' + esc(ep.format || '') + '</span></td>',
-        '  <td><select data-change="ep-status" data-ep="' + esc(ep.id) + '" aria-label="Status for ' + esc(ep.code) + '">' + KANBAN_COLS.map(function (s) { return '<option value="' + s + '"' + (ep.status === s ? ' selected' : '') + '>' + STATUS[s].label + '</option>'; }).join('') + '</select></td>',
-        '  <td><div class="bar slim" style="width:90px"><div class="bar-fill" style="width:' + (sc / 6 * 100) + '%"></div></div><span class="cell-sub">' + sc + '/6 · ' + STAGES.map(function (s) { return ep.stages[s.id] ? '✓' : '○'; }).join(' ') + '</span></td>',
+        '  <td><select data-change="ep-status" data-ep="' + esc(ep.id) + '" aria-label="وضعیت ' + esc(ep.code) + '">' + KANBAN_COLS.map(function (s) { return '<option value="' + s + '"' + (ep.status === s ? ' selected' : '') + '>' + STATUS[s].label + '</option>'; }).join('') + '</select></td>',
+        '  <td><div class="bar slim" style="width:90px"><div class="bar-fill" style="width:' + (sc / 6 * 100) + '%"></div></div><span class="cell-sub">' + fa(sc) + '/۶ · ' + STAGES.map(function (s) { return ep.stages[s.id] ? '✓' : '○'; }).join(' ') + '</span></td>',
         '  <td>' + qaChip(ep) + '</td>',
         '  <td><span class="mono small">' + (ep.publishDate ? esc(publishLabel(ep)) : '—') + '</span></td>',
-        '  <td><div class="btn-row"><button class="btn btn-xs btn-outline-gold" data-action="edit-episode" data-ep="' + esc(ep.id) + '" type="button">Edit</button><button class="btn btn-xs btn-gold" data-action="copy-command" data-cmd="ep_render" data-ep="' + esc(ep.id) + '" type="button">' + ICON.copy + ' Render</button><button class="btn btn-xs btn-ghost" data-action="copy-command" data-cmd="ep_qa" data-ep="' + esc(ep.id) + '" type="button">' + ICON.copy + ' QA-31</button></div></td>',
+        '  <td><div class="btn-row"><button class="btn btn-xs btn-outline-gold" data-action="edit-episode" data-ep="' + esc(ep.id) + '" type="button">ویرایش</button><button class="btn btn-xs btn-gold" data-action="copy-command" data-cmd="ep_render" data-ep="' + esc(ep.id) + '" type="button">' + ICON.copy + ' رندر</button><button class="btn btn-xs btn-ghost" data-action="copy-command" data-cmd="ep_qa" data-ep="' + esc(ep.id) + '" type="button">' + ICON.copy + ' QA-31</button></div></td>',
         '</tr>'
       ].join('');
     }).join('');
     return [
       '<div class="table-wrap"><table class="data">',
-      '<thead><tr><th>Episode</th><th>Status</th><th>Stages</th><th>QA-31 gate</th><th>Publish</th><th>Actions</th></tr></thead>',
+      '<thead><tr><th>اپیزود</th><th>وضعیت</th><th>مراحل</th><th>دروازهٔ QA-31</th><th>انتشار</th><th>اقدام‌ها</th></tr></thead>',
       '<tbody>' + rows + '</tbody></table></div>'
+    ].join('\n');
+  }
+
+  function renderQAGate() {
+    var active = state.episodes;
+    var ep = getEp(state.ui.qaEpisode) || active[0];
+    if (!ep) return '<div class="card"><p class="muted">ابتدا در پایپ‌لاین یک اپیزود اضافه کن.</p></div>';
+    state.ui.qaEpisode = ep.id;
+    var q = qaVerdict(ep);
+    var ringCls = q.verdict === 'pass' ? 'green' : q.verdict === 'veto' ? 'red' : 'gold';
+    var verdictLabel = q.verdict === 'pass' ? 'آمادهٔ انتشار' : q.verdict === 'veto' ? 'وتو — انتشار مسدود' : 'قبول با هشدار';
+    var verdictSub = q.verdict === 'pass' ? 'همهٔ ۱۵ چک قبول است. QA-31 با انتشار مخالفتی ندارد.' : q.verdict === 'veto' ? 'QA-31 Guardrail حق وتوی الزام‌آور خود بر همهٔ ۳۱ ایجنت دیگر را اعمال می‌کند. مسدودکننده‌های باز: ' + q.blockers.join(', ') + '.' : 'انتشار مجاز است، اما هشدارهای باز: ' + q.warnings.join(', ') + '.';
+
+    var epChips = active.map(function (e) {
+      var qv = qaVerdict(e);
+      return '<button class="filter-chip' + (e.id === ep.id ? ' active' : '') + (qv.verdict === 'veto' ? ' ember' : '') + '" data-action="set-qa-episode" data-ep="' + esc(e.id) + '" type="button">' + esc(e.code) + ' · ' + fa(qv.pass) + '/۱۵</button>';
+    }).join('');
+
+    var rows = DATA.checks.map(function (c) {
+      var ok = !!ep.qa[c.id];
+      var cls = ok ? ' pass' : (c.severity === 'blocker' ? ' fail-blocker' : ' fail-warning');
+      return [
+        '<div class="qa-row' + cls + '" role="checkbox" aria-checked="' + ok + '" tabindex="0" data-action="toggle-qa" data-check="' + c.id + '">',
+        '  <span class="qa-check">' + (ok ? '✓' : '') + '</span>',
+        '  <span class="qa-id">' + c.id + '</span>',
+        '  <div><div class="qa-title">' + esc(c.title_fa) + '</div><div class="qa-summary">' + esc(c.summary_fa) + '</div></div>',
+        '  <span class="chip ' + (c.severity === 'blocker' ? 'chip-red' : 'chip-gold') + '">' + (c.severity === 'blocker' ? 'مسدودکننده' : 'هشدار') + '</span>',
+        '</div>'
+      ].join('');
+    }).join('');
+
+    var rubric = DATA.rubric || {};
+    var cats = rubric.categories || [];
+    var earnedById = {};
+    (ep.rubricCategories || []).forEach(function (c) { earnedById[c.id] = c; });
+    var rubricRows = cats.map(function (c) {
+      var e = earnedById[c.id];
+      var earned = e ? e.earned : null;
+      var width = earned != null ? (earned / c.weight * 100) : 100;
+      return '<div class="rubric-row"><span class="rb-label">' + esc(c.label_fa) + (c.failClosed ? ' <span class="chip chip-red" style="font-size:9px;padding:1px 6px">fail-closed</span>' : '') + '</span><span class="rb-weight">' + (earned != null ? fa(earned) + '/' : '') + fa(c.weight) + '٪</span><div class="bar slim"><div class="bar-fill" style="width:' + width + '%"></div></div></div>';
+    }).join('');
+    var thresholds = (rubric.thresholds_fa || []).map(function (t) { return '<span class="chip chip-muted" style="white-space:normal">' + esc(t) + '</span>'; }).join(' ');
+    var pilotScore = (ep.score != null)
+      ? '<div class="flex between center wrap gap-8"><span class="chip chip-green" style="font-size:13px;padding:5px 12px">امتیاز روبریک: ' + fa(ep.score) + ' / ' + fa(ep.maxScore || 100) + '</span>' + (ep.priorityPeakSlot ? '<span class="chip chip-gold">اسلات اوج اولویت</span>' : '') + (ep.factJudge ? '<span class="chip ' + (ep.factJudge.blocked ? 'chip-red' : 'chip-green') + '">داور واقعیت: ' + (ep.factJudge.blocked ? 'مسدود' : 'پاک') + ' · ' + fa(ep.factJudge.claimsChecked || 0) + ' ادعا / ' + fa(ep.factJudge.statsChecked || 0) + ' آمار</span>' : '') + '</div>'
+      : '<div class="small faint">برای این اپیزود هنوز امتیاز روبریک ثبت نشده است.</div>';
+
+    var lock = ep.lock || {};
+    var lockHtml;
+    if (lock.exists) {
+      var arts = (lock.artifacts || []).map(function (a) {
+        var color = a.state === 'locked' ? 'green' : (a.state === 'pending' ? 'gold' : 'red');
+        return '<span class="chip chip-' + color + '">' + ICON.lock + ' ' + esc(a.label_fa) + ': ' + esc(a.state_fa) + (a.sha256_short ? ' · ' + esc(a.sha256_short) : '') + '</span>';
+      }).join(' ');
+      lockHtml = [
+        '<div class="lock-artifacts">' + arts + '</div>',
+        '<div class="small ' + (lock.publishGate === 'halted' ? 'red' : 'green') + '" style="margin-top:6px">دروازهٔ انتشار: <strong>' + esc(lock.publishGateFa || lock.publishGate) + '</strong></div>',
+        (lock.reasonsFa && lock.reasonsFa.length ? '<ul class="small lock-reasons" style="margin:4px 0 0"><li>' + esc(lock.reasonsFa.join('</li><li>')) + '</li></ul>' : ''),
+        '<div class="small faint" style="margin-top:6px">تأیید QA-31: ' + (lock.qa31Approved ? '✓ ثبت‌شده' : '✗ ثبت نشده') + ' · تأیید انسانی: ' + (lock.humanApproved ? '✓ ثبت‌شده' : '✗ در انتظار') + (lock.lockedAt ? ' · قفل‌شده در ' + esc(shortTime(lock.lockedAt)) : '') + '</div>',
+        '<div class="small faint">الگوریتم: ' + esc((lock.hashAlgorithm || 'sha256').toUpperCase()) + ' · آرتیفکت‌ها: اسکریپت + تامبنیل + رندر</div>'
+      ].join('');
+    } else {
+      lockHtml = '<div class="small faint">قفل هشی برای این اپیزود ثبت نشده است.</div>';
+    }
+
+    var fb = DATA.feedback || {};
+    var fbEntry = (fb.entries || []).filter(function (x) { return x.packageId === ep.id; })[0];
+    var fbHtml = fbEntry
+      ? '<div class="flex between center gap-8"><span class="small">' + esc(fbEntry.packageCode) + ' · ' + esc(fbEntry.id || '') + '</span><span class="chip chip-gold">' + esc(fbEntry.statusFa) + '</span></div>'
+      : '<div class="small faint">پنجرهٔ ۴۸ساعته‌ای برای این اپیزود ثبت نشده است.</div>';
+
+    return [
+      '<section class="section" id="qa-gate">',
+      '  <div class="section-head"><div><div class="eyebrow">دروازهٔ انطباق و پیش از انتشار QA-31</div><h2>دروازهٔ بازرس کل — ۱۵ چک + روبریک ۱۰۰ امتیازی</h2><p class="sub">۱۵ چک قطعی سیاست و کیفیت یوتیوب (به‌روزرسانی محتوای غیراصیل یوتیوب، ۱۵ ژوئیه ۲۰۲۵) و روبریک وزنی ۱۰۰ امتیازی (۲۵/۲۲/۲۰/۱۸/۱۵) با داور واقعیت fail-closed. هر مسدودکنندهٔ باز حکم را VETO می‌کند — حق الزام‌آور QA-31 Guardrail بر همهٔ ۳۱ ایجنت دیگر.</p></div>',
+      '  <div class="right"></div></div>',
+      '  <div class="toolbar"><span class="mono faint small">دروازه برای اپیزود:</span><div class="filter-chips">' + epChips + '</div></div>',
+      '  <div class="qa-grid">',
+      '    <div>',
+      '      <div class="card" style="margin-bottom:12px;padding:14px 16px"><div class="flex between center wrap gap-8"><div><div class="card-kicker">در حال بازرسی</div><div class="card-title" style="font-size:20px">' + esc(ep.code) + ' · ' + esc(ep.title) + '</div></div>' + statusChip(ep.status) + '</div></div>',
+      '      <div class="qa-list">' + rows + '</div>',
+      '    </div>',
+      '    <div class="verdict-box">',
+      '      <div class="card ' + (q.verdict === 'veto' ? 'card-red' : 'card-gold') + '">',
+      '        <div class="ring-wrap"><div class="ring ' + ringCls + '" style="--p:' + (q.pass / q.total * 100).toFixed(1) + '"><div class="ring-txt">' + fa(q.pass) + '/' + fa(q.total) + '<small>چک</small></div></div>',
+      '        <div><div class="verdict-line">' + verdictLabel + '</div><div class="verdict-sub">' + esc(verdictSub) + '</div></div></div>',
+      '        <hr class="hr">',
+      '        <div class="btn-row">',
+      '          <button class="btn btn-sm btn-gold" data-action="qa-mark-all" data-ep="' + esc(ep.id) + '" type="button">علامت‌گذاری همهٔ ۱۵ چک</button>',
+      '          <button class="btn btn-sm btn-ghost" data-action="qa-reset" data-ep="' + esc(ep.id) + '" type="button">بازنشانی دروازه</button>',
+      '          <button class="btn btn-sm btn-outline-gold" data-action="copy-command" data-cmd="ep_qa" data-ep="' + esc(ep.id) + '" type="button">' + ICON.copy + ' کپی دستور QA-31</button>',
+      '        </div>',
+      '        <p class="small faint mt-8">مسدودکننده‌ها: ' + fa(DATA.checks.filter(function (c) { return c.severity === 'blocker'; }).length) + ' · هشدارها: ' + fa(DATA.checks.filter(function (c) { return c.severity === 'warning'; }).length) + '. هر مسدودکنندهٔ ناموفق انتشار را مسدود می‌کند؛ هشدار فقط علامت می‌خورد.</p>',
+      '      </div>',
+      '      <div class="card">',
+      '        <div class="card-kicker">روبریک ۱۰۰ امتیازی QA-31</div>',
+      '        <div class="card-title">۵ وزن · آستانه‌ها</div>',
+      '        ' + pilotScore,
+      '        <div class="rubric-bars" style="margin-top:10px">' + rubricRows + '</div>',
+      '        <div class="btn-row mt-12" style="gap:6px">' + thresholds + '</div>',
+      '        <p class="small faint mt-8">' + esc(rubric.failClosedRule_fa || '') + '</p>',
+      '      </div>',
+      '    </div>',
+      '  </div>',
+      '  <div class="grid grid-2" style="margin-top:14px">',
+      '    <div class="card card-red">',
+      '      <div class="flex between center wrap gap-8"><div><div class="card-kicker" style="color:#ff9c9c">قفل تأیید SHA-256</div><div class="card-title">' + esc((DATA.approvalLock || {}).title_fa || 'قفل هش') + '</div></div><span class="veto-ribbon">' + ICON.lock + ' SHA-256</span></div>',
+      '      <p class="small muted mt-8">' + esc((DATA.approvalLock || {}).text_fa || '') + '</p>',
+      '      <div style="margin-top:8px">' + lockHtml + '</div>',
+      '    </div>',
+      '    <div class="card card-gold">',
+      '      <div class="card-kicker">حلقهٔ بازخورد بستهٔ ۴۸ ساعته</div>',
+      '      <div class="card-title">' + esc((DATA.feedbackLoop || {}).title_fa || 'بازخورد ۴۸ساعته') + '</div>',
+      '      <p class="small muted mt-8">' + esc((DATA.feedbackLoop || {}).text_fa || '') + '</p>',
+      '      <div style="margin-top:8px">' + fbHtml + '</div>',
+      '      <div class="small faint" style="margin-top:6px">کتابخانهٔ شکست: ' + fa(fb.failureOpenCount || 0) + ' مورد باز · ' + fa(fb.failureRulesCount || 0) + ' قانون مبنا · ' + fa(fb.anchorsCount || 0) + ' لنگر نمونه · به‌روزرسانی: ' + esc(shortTime(fb.updatedAt)) + '</div>',
+      '      <div class="small faint">پنجره: ' + fa(fb.windowHours || 48) + ' ساعت · اهداف: CTR ≥ ۶٪ · نگهداشت ۳۰ثانیه ≥ ۷۰٪ · AVD ≥ ۴۵٪ · VTR شورتس ≥ ۶۰٪ · تعامل X ≥ ۱٫۵٪</div>',
+      '    </div>',
+      '  </div>',
+      '</section>'
     ].join('\n');
   }
 
@@ -969,25 +1328,26 @@
       var eps = state.episodes.filter(function (e) { return e.status === s; });
       return [
         '<div class="kanban-col">',
-        '  <div class="kanban-col-head"><span class="kn"><span class="kdot ' + s + '"></span>' + STATUS[s].label + '</span><span class="kc">' + eps.length + '</span></div>',
-        '  ' + (eps.length ? eps.map(episodeCard).join('\n') : '<p class="small faint" style="padding:10px 4px">Nothing here yet.</p>'),
+        '  <div class="kanban-col-head"><span class="kn"><span class="kdot ' + s + '"></span>' + STATUS[s].label + '</span><span class="kc">' + fa(eps.length) + '</span></div>',
+        '  ' + (eps.length ? eps.map(episodeCard).join('\n') : '<p class="small faint" style="padding:10px 4px">هنوز چیزی اینجا نیست.</p>'),
         '</div>'
       ].join('');
     }).join('') + '</div>';
 
     return [
       '<div class="page-head">',
-      '  <div><div class="eyebrow">Content pipeline &amp; case studies</div><h1>Case Studies &amp; Production</h1>',
-      '  <p class="lede">One interactive board for the slate: Pilot #01 (Magic AI — scheduled), Pilot #02 (Byju\'s — package ready, render paused) and Pilot #03 (Rocket — queued), plus the idea backlog. Tick stages from Research → Script → QA-31 → Render → Upload → X Promo.</p></div>',
-      '  <div class="page-actions"><button class="btn btn-ember" data-action="new-episode" type="button">+ New episode idea</button></div>',
+      '  <div><div class="eyebrow">پایپ‌لاین محتوا و کیس‌استادی‌ها</div><h1>کیس‌استادی‌ها و تولید</h1>',
+      '  <p class="lede">یک برد تعاملی برای اسلیت: پایلوت #۱ (Magic AI — زمان‌بندی‌شده)، پایلوت #۲ (Byju\'s — پکیج آماده، رندر متوقف) و پایلوت #۳ (Rocket — در صف)، به‌همراه بانک ایده. مراحل را از تحقیق → اسکریپت → QA-31 → رندر → آپلود → تبلیغ X تیک بزن. پایین صفحه، دروازهٔ ۱۵ چکی QA-31 با روبریک ۱۰۰ امتیازی، قفل هش SHA-256 و حلقهٔ بازخورد ۴۸ساعته است.</p></div>',
+      '  <div class="page-actions"><button class="btn btn-ember" data-action="new-episode" type="button">+ ایدهٔ اپیزود جدید</button></div>',
       '</div>',
       '<div class="toolbar">',
-      '  <div class="seg" role="group" aria-label="Pipeline view"><button class="' + (isKanban ? 'active' : '') + '" data-action="pipeline-view" data-view="kanban" type="button">Kanban</button><button class="' + (!isKanban ? 'active' : '') + '" data-action="pipeline-view" data-view="list" type="button">List</button></div>',
-      '  <span class="chip chip-green">' + counts.scheduled + ' scheduled</span><span class="chip chip-gold">' + counts.ready + ' package ready</span><span class="chip chip-ember">' + counts.queued + ' queued</span><span class="chip chip-muted">' + counts.idea + ' ideas</span><span class="chip chip-violet">' + counts.published + ' published</span>',
+      '  <div class="seg" role="group" aria-label="نمای پایپ‌لاین"><button class="' + (isKanban ? 'active' : '') + '" data-action="pipeline-view" data-view="kanban" type="button">کانبان</button><button class="' + (!isKanban ? 'active' : '') + '" data-action="pipeline-view" data-view="list" type="button">فهرست</button></div>',
+      '  <span class="chip chip-green">' + fa(counts.scheduled) + ' زمان‌بندی‌شده</span><span class="chip chip-gold">' + fa(counts.ready) + ' پکیج آماده</span><span class="chip chip-ember">' + fa(counts.queued) + ' در صف</span><span class="chip chip-muted">' + fa(counts.idea) + ' ایده</span><span class="chip chip-violet">' + fa(counts.published) + ' منتشرشده</span>',
       '  <span class="grow"></span>',
-      '  <button class="btn btn-xs btn-ghost" data-action="copy-command" data-cmd="idea_backlog" type="button">' + ICON.copy + ' Refresh idea backlog (Asra)</button>',
+      '  <button class="btn btn-xs btn-ghost" data-action="copy-command" data-cmd="idea_backlog" type="button">' + ICON.copy + ' تازه‌سازی بانک ایده (آسرا)</button>',
       '</div>',
-      isKanban ? kanban : pipelineList()
+      isKanban ? kanban : pipelineList(),
+      renderQAGate()
     ].join('\n');
   }
 
@@ -997,32 +1357,32 @@
     ui.editingId = ep ? ep.id : null;
     ui.modalDeleteArmed = false;
     var isNew = !ep;
-    ep = ep || { id: '', code: 'Pilot #0' + (state.episodes.filter(function (e) { return /^pilot/.test(e.id); }).length + 1), title: '', subject: '', status: 'idea', format: 'Long-form 10–14 min', publishDate: '', publishTime: '16:00', publishTz: 'Asia/Tehran', longUrl: '', shortUrl: '', shortTime: '', thumb: '', thesis: '', notes: '' };
+    ep = ep || { id: '', code: 'پایلوت #' + fa(state.episodes.filter(function (e) { return /^pilot/.test(e.id); }).length + 1), title: '', subject: '', status: 'idea', format: 'بلند ۱۰–۱۴ دقیقه', publishDate: '', publishTime: '16:00', publishTz: 'Asia/Tehran', longUrl: '', shortUrl: '', shortTime: '', thumb: '', thesis: '', notes: '' };
     var tzOpts = ['Asia/Tehran', 'America/New_York', 'UTC'].map(function (t) { return '<option value="' + t + '"' + ((ep.publishTz || 'Asia/Tehran') === t ? ' selected' : '') + '>' + (TZ_LABEL[t] || t) + ' (' + t + ')</option>'; }).join('');
     var stOpts = KANBAN_COLS.map(function (s) { return '<option value="' + s + '"' + (ep.status === s ? ' selected' : '') + '>' + STATUS[s].label + '</option>'; }).join('');
     var html = [
       '<div class="modal-overlay" data-modal-overlay="1">',
       '  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">',
-      '    <div class="modal-head"><h3 id="modal-title">' + (isNew ? 'New episode idea' : 'Edit episode') + '</h3><button class="modal-close" data-action="close-modal" type="button" aria-label="Close">×</button></div>',
+      '    <div class="modal-head"><h3 id="modal-title">' + (isNew ? 'ایدهٔ اپیزود جدید' : 'ویرایش اپیزود') + '</h3><button class="modal-close" data-action="close-modal" type="button" aria-label="بستن">×</button></div>',
       '    <div class="form-grid">',
-      '      <div class="field full"><label for="f-title">Title</label><input id="f-title" type="text" value="' + esc(ep.title) + '" placeholder="Working title / case study headline"></div>',
-      '      <div class="field"><label for="f-code">Code</label><input id="f-code" type="text" value="' + esc(ep.code) + '"></div>',
-      '      <div class="field"><label for="f-subject">Subject / company</label><input id="f-subject" type="text" value="' + esc(ep.subject) + '" placeholder="e.g. Rocket (DhiWise)"></div>',
-      '      <div class="field"><label for="f-status">Status</label><select id="f-status">' + stOpts + '</select></div>',
-      '      <div class="field"><label for="f-format">Format</label><input id="f-format" type="text" value="' + esc(ep.format) + '" placeholder="Long-form 10–14 min + 1 Short"></div>',
-      '      <div class="field"><label for="f-date">Publish date</label><input id="f-date" type="date" value="' + esc(ep.publishDate || '') + '"></div>',
-      '      <div class="field"><label for="f-time">Publish time</label><input id="f-time" type="time" value="' + esc(ep.publishTime || '') + '"></div>',
-      '      <div class="field"><label for="f-tz">Timezone</label><select id="f-tz">' + tzOpts + '</select></div>',
-      '      <div class="field"><label for="f-thumb">Thumbnail file or URL</label><input id="f-thumb" type="text" value="' + esc(ep.thumb) + '" placeholder="pilot-01-thumbnail.jpg or https://…"></div>',
-      '      <div class="field"><label for="f-long">Long-form URL</label><input id="f-long" type="url" value="' + esc(ep.longUrl) + '" placeholder="https://youtu.be/…"></div>',
-      '      <div class="field"><label for="f-short">Shorts URL</label><input id="f-short" type="url" value="' + esc(ep.shortUrl) + '" placeholder="https://youtube.com/shorts/…"></div>',
-      '      <div class="field"><label for="f-shorttime">Shorts time</label><input id="f-shorttime" type="time" value="' + esc(ep.shortTime || '') + '"></div>',
-      '      <div class="field full"><label for="f-thesis">Thesis / angle</label><textarea id="f-thesis" placeholder="Named, original thesis — the one idea a viewer repeats at dinner">' + esc(ep.thesis) + '</textarea></div>',
-      '      <div class="field full"><label for="f-notes">Notes (sources, cautions, package status)</label><textarea id="f-notes" placeholder="e.g. QA 15/15 · disputed claims must be attributed …">' + esc(ep.notes) + '</textarea></div>',
+      '      <div class="field full"><label for="f-title">تیتر</label><input id="f-title" type="text" value="' + esc(ep.title) + '" placeholder="تیتر کاری / تیتر کیس‌استادی"></div>',
+      '      <div class="field"><label for="f-code">کد</label><input id="f-code" type="text" value="' + esc(ep.code) + '"></div>',
+      '      <div class="field"><label for="f-subject">سوژه / شرکت</label><input id="f-subject" type="text" value="' + esc(ep.subject) + '" placeholder="مثلاً Rocket (DhiWise)"></div>',
+      '      <div class="field"><label for="f-status">وضعیت</label><select id="f-status">' + stOpts + '</select></div>',
+      '      <div class="field"><label for="f-format">فرمت</label><input id="f-format" type="text" value="' + esc(ep.format) + '" placeholder="بلند ۱۰–۱۴ دقیقه + ۱ شورتس"></div>',
+      '      <div class="field"><label for="f-date">تاریخ انتشار</label><input id="f-date" type="date" value="' + esc(ep.publishDate || '') + '"></div>',
+      '      <div class="field"><label for="f-time">ساعت انتشار</label><input id="f-time" type="time" value="' + esc(ep.publishTime || '') + '"></div>',
+      '      <div class="field"><label for="f-tz">منطقهٔ زمانی</label><select id="f-tz">' + tzOpts + '</select></div>',
+      '      <div class="field"><label for="f-thumb">فایل یا URL تامبنیل</label><input id="f-thumb" type="text" value="' + esc(ep.thumb) + '" placeholder="pilot-01-thumbnail.jpg یا https://…"></div>',
+      '      <div class="field"><label for="f-long">URL ویدیوی بلند</label><input id="f-long" type="url" value="' + esc(ep.longUrl) + '" placeholder="https://youtu.be/…"></div>',
+      '      <div class="field"><label for="f-short">URL شورتس</label><input id="f-short" type="url" value="' + esc(ep.shortUrl) + '" placeholder="https://youtube.com/shorts/…"></div>',
+      '      <div class="field"><label for="f-shorttime">ساعت شورتس</label><input id="f-shorttime" type="time" value="' + esc(ep.shortTime || '') + '"></div>',
+      '      <div class="field full"><label for="f-thesis">تز / زاویه</label><textarea id="f-thesis" placeholder="تز اصیل و نام‌دار — ایده‌ای که بیننده سر شام تکرارش می‌کند">' + esc(ep.thesis) + '</textarea></div>',
+      '      <div class="field full"><label for="f-notes">یادداشت‌ها (منابع، احتیاط‌ها، وضعیت پکیج)</label><textarea id="f-notes" placeholder="مثلاً QA ۱۵/۱۵ · ادعاهای مورد اختلاف باید منتسب شوند …">' + esc(ep.notes) + '</textarea></div>',
       '    </div>',
       '    <div class="modal-actions">',
-      '      <div>' + (isNew ? '' : '<button class="btn btn-sm btn-danger" data-action="delete-episode" type="button" id="delete-ep-btn">' + (ui.modalDeleteArmed ? 'Click again to delete' : 'Delete episode') + '</button>') + '</div>',
-      '      <div class="right"><button class="btn btn-sm btn-ghost" data-action="close-modal" type="button">Cancel</button><button class="btn btn-sm btn-ember" data-action="save-episode" type="button">' + (isNew ? 'Add episode' : 'Save changes') + '</button></div>',
+      '      <div>' + (isNew ? '' : '<button class="btn btn-sm btn-danger" data-action="delete-episode" type="button" id="delete-ep-btn">' + (ui.modalDeleteArmed ? 'برای حذف دوباره کلیک کن' : 'حذف اپیزود') + '</button>') + '</div>',
+      '      <div class="right"><button class="btn btn-sm btn-ghost" data-action="close-modal" type="button">انصراف</button><button class="btn btn-sm btn-ember" data-action="save-episode" type="button">' + (isNew ? 'افزودن اپیزود' : 'ذخیرهٔ تغییرات') + '</button></div>',
       '    </div>',
       '  </div>',
       '</div>'
@@ -1039,10 +1399,10 @@
   function saveEpisodeFromModal() {
     var v = function (id) { var el = document.getElementById(id); return el ? el.value.trim() : ''; };
     var title = v('f-title');
-    if (!title) { toast('A title is required', true); return; }
+    if (!title) { toast('تیتر الزامی است', true); return; }
     var data = {
       title: title,
-      code: v('f-code') || 'Episode',
+      code: v('f-code') || 'اپیزود',
       subject: v('f-subject'),
       status: v('f-status'),
       format: v('f-format'),
@@ -1059,13 +1419,13 @@
     if (ui.editingId) {
       var ep = getEp(ui.editingId);
       if (ep) Object.keys(data).forEach(function (k) { ep[k] = data[k]; });
-      toast('Episode saved');
+      toast('اپیزود ذخیره شد');
     } else {
       var id = uid('ep');
       var qa = {}; DATA.checks.forEach(function (c) { qa[c.id] = false; });
       var stages = {}; STAGES.forEach(function (s) { stages[s.id] = false; });
       state.episodes.push(Object.assign({ id: id, qa: qa, stages: stages, locked: false }, data));
-      toast('Episode idea added');
+      toast('ایدهٔ اپیزود اضافه شد');
     }
     closeModal();
     commit();
@@ -1074,18 +1434,18 @@
     if (!ui.modalDeleteArmed) {
       ui.modalDeleteArmed = true;
       var btn = document.getElementById('delete-ep-btn');
-      if (btn) btn.textContent = 'Click again to delete';
+      if (btn) btn.textContent = 'برای حذف دوباره کلیک کن';
       return;
     }
     var id = ui.editingId;
     state.episodes = state.episodes.filter(function (e) { return e.id !== id; });
     if (state.ui.qaEpisode === id) state.ui.qaEpisode = state.episodes[0] ? state.episodes[0].id : '';
     closeModal();
-    toast('Episode deleted');
+    toast('اپیزود حذف شد');
     commit();
   }
 
-  /* ------------------------------------------------------------------ VIEW: Roadmap */
+  /* ------------------------------------------------------------------ VIEW: نقشه ۹۰ روزه */
   function renderRoadmap() {
     var day = dayOfSprint();
     var cw = currentWeek();
@@ -1094,19 +1454,18 @@
     var wdates = weekDates(sel);
     var k = state.kpis;
 
-    // week pills
     var pills = '';
     for (var w = 1; w <= DATA.roadmap.weeks; w++) {
       var wwk = state.weeks[String(w)];
       var has = !!(wwk && ((wwk.longform || 0) + (wwk.shorts || 0) + (Object.keys(wwk.pillars || {}).length) > 0));
-      pills += '<button class="week-pill' + (w === sel ? ' active' : '') + (has ? ' has-data' : '') + '" data-action="set-week" data-week="' + w + '" type="button" title="Week ' + w + '">' + w + '</button>';
+      pills += '<button class="week-pill' + (w === sel ? ' active' : '') + (has ? ' has-data' : '') + '" data-action="set-week" data-week="' + w + '" type="button" title="هفتهٔ ' + fa(w) + '">' + fa(w) + '</button>';
     }
 
     var pillarsHtml = DATA.pillars.map(function (p, i) {
       var done = !!wd.pillars[p.id];
       return [
         '<button class="pillar-card' + (done ? ' done' : '') + '" data-action="toggle-pillar" data-pillar="' + p.id + '" data-week="' + sel + '" type="button" aria-pressed="' + done + '">',
-        '  <div class="pillar-top"><span class="p-num">PILLAR 0' + (i + 1) + '</span><span class="pillar-check">✓</span></div>',
+        '  <div class="pillar-top"><span class="p-num">ستون ' + fa('0' + (i + 1)) + '</span><span class="pillar-check">✓</span></div>',
         '  <div class="p-name">' + esc(p.name) + '</div>',
         '  <div class="p-target">' + esc(p.target) + '</div>',
         '  <div class="p-desc">' + esc(p.desc) + '</div>',
@@ -1114,196 +1473,209 @@
       ].join('');
     }).join('');
 
-    // weekly log table
     var rows = '';
     for (var wi = 1; wi <= DATA.roadmap.weeks; wi++) {
       var wdd = state.weeks[String(wi)] || { longform: 0, shorts: 0, pillars: {} };
       var pcount = DATA.pillars.filter(function (p) { return wdd.pillars && wdd.pillars[p.id]; }).length;
       var lf = wdd.longform || 0, sh = wdd.shorts || 0;
-      var status = (lf >= 3 && sh >= 1) ? '<span class="chip chip-green">On target</span>' : (wi < cw ? '<span class="chip chip-red">Behind</span>' : (wi === cw ? '<span class="chip chip-gold">In progress</span>' : '<span class="chip chip-muted">Upcoming</span>'));
+      var status = (lf >= 3 && sh >= 1) ? '<span class="chip chip-green">طبق هدف</span>' : (wi < cw ? '<span class="chip chip-red">عقب‌تر</span>' : (wi === cw ? '<span class="chip chip-gold">در جریان</span>' : '<span class="chip chip-muted">پیش‌رو</span>'));
       var dts = weekDates(wi);
       rows += '<tr' + (wi === sel ? ' style="background:rgba(242,181,68,.06)"' : '') + '>' +
-        '<td><button class="btn btn-xs btn-ghost" data-action="set-week" data-week="' + wi + '" type="button">W' + wi + (wi === cw ? ' · now' : '') + '</button></td>' +
+        '<td><button class="btn btn-xs btn-ghost" data-action="set-week" data-week="' + wi + '" type="button">هفتهٔ ' + fa(wi) + (wi === cw ? ' · اکنون' : '') + '</button></td>' +
         '<td class="mono small">' + fmtDateShort(dts.start) + ' – ' + fmtDateShort(dts.end) + '</td>' +
-        '<td><span class="mono">' + lf + '/3</span></td>' +
-        '<td><span class="mono">' + sh + '/2</span></td>' +
-        '<td><span class="mono">' + pcount + '/5</span></td>' +
+        '<td><span class="mono">' + fa(lf) + '/۳</span></td>' +
+        '<td><span class="mono">' + fa(sh) + '/۲</span></td>' +
+        '<td><span class="mono">' + fa(pcount) + '/۵</span></td>' +
         '<td>' + status + '</td></tr>';
     }
 
     var phasesHtml = DATA.phases.map(function (ph, i) {
-      return '<div class="card phase-card"><span class="phase-index">0' + (i + 1) + '</span><div class="phase-days">' + esc(ph.days) + '</div><div class="card-title">' + esc(ph.name) + '</div><ul>' + ph.points.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul></div>';
+      return '<div class="card phase-card"><span class="phase-index">' + fa('0' + (i + 1)) + '</span><div class="phase-days">' + esc(ph.days) + '</div><div class="card-title">' + esc(ph.name) + '</div><ul>' + ph.points.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul></div>';
     }).join('');
 
     var pillarsDoneSel = DATA.pillars.filter(function (p) { return wd.pillars[p.id]; }).length;
     var milestonesHtml = [
-      '<div class="card ms-card"><div class="ms-top"><span class="ms-title">Early YPP</span><span class="ms-val">' + num(Math.min(k.subscribers, 500)) + '/500 subs</span></div><div class="ms-row"><span>Subscribers</span><span>' + pct(k.subscribers, 500).toFixed(0) + '%</span></div><div class="bar"><div class="bar-fill green" style="width:' + pct(k.subscribers, 500).toFixed(1) + '%"></div></div><div class="ms-row"><span>Watch hours</span><span>' + num(Math.min(k.watchHours, 3000)) + '/3,000</span></div><div class="bar"><div class="bar-fill green" style="width:' + pct(k.watchHours, 3000).toFixed(1) + '%"></div></div></div>',
-      '<div class="card ms-card"><div class="ms-top"><span class="ms-title">Full AdSense YPP</span><span class="ms-val">' + num(Math.min(k.subscribers, 1000)) + '/1,000 subs</span></div><div class="ms-row"><span>Subscribers</span><span>' + pct(k.subscribers, 1000).toFixed(0) + '%</span></div><div class="bar"><div class="bar-fill" style="width:' + pct(k.subscribers, 1000).toFixed(1) + '%"></div></div><div class="ms-row"><span>Watch hours · 12 mo</span><span>' + num(Math.min(k.watchHours, 4000)) + '/4,000</span></div><div class="bar"><div class="bar-fill" style="width:' + pct(k.watchHours, 4000).toFixed(1) + '%"></div></div><div class="ms-row"><span>or Shorts views · 90 d</span><span>' + num(k.shortsViews) + '/10M</span></div><div class="bar"><div class="bar-fill violet" style="width:' + pct(k.shortsViews, 10000000).toFixed(1) + '%"></div></div></div>',
-      '<div class="card ms-card"><div class="ms-top"><span class="ms-title">25-Video Outlier Sprint</span><span class="ms-val">' + num(k.videosPublished) + '/25 long-form</span></div><div class="ms-row"><span>Videos published</span><span>' + pct(k.videosPublished, 25).toFixed(0) + '%</span></div><div class="bar"><div class="bar-fill" style="width:' + pct(k.videosPublished, 25).toFixed(1) + '%"></div></div><div class="ms-row"><span>Window</span><span>Days 60–90 · vidIQ 2026</span></div><div class="ms-row"><span>Weekly cadence</span><span>3 long-form + 1–2 Shorts</span></div></div>'
+      '<div class="card ms-card"><div class="ms-top"><span class="ms-title">Early YPP</span><span class="ms-val">' + num(Math.min(k.subscribers, 500)) + '/۵۰۰ سابسکرایبر</span></div><div class="ms-row"><span>سابسکرایبر</span><span>' + fa(pct(k.subscribers, 500).toFixed(0)) + '٪</span></div><div class="bar"><div class="bar-fill green" style="width:' + pct(k.subscribers, 500).toFixed(1) + '%"></div></div><div class="ms-row"><span>ساعت تماشا</span><span>' + num(Math.min(k.watchHours, 3000)) + '/۳٬۰۰۰</span></div><div class="bar"><div class="bar-fill green" style="width:' + pct(k.watchHours, 3000).toFixed(1) + '%"></div></div></div>',
+      '<div class="card ms-card"><div class="ms-top"><span class="ms-title">Full AdSense YPP</span><span class="ms-val">' + num(Math.min(k.subscribers, 1000)) + '/۱٬۰۰۰ سابسکرایبر</span></div><div class="ms-row"><span>سابسکرایبر</span><span>' + fa(pct(k.subscribers, 1000).toFixed(0)) + '٪</span></div><div class="bar"><div class="bar-fill" style="width:' + pct(k.subscribers, 1000).toFixed(1) + '%"></div></div><div class="ms-row"><span>ساعت تماشا · ۱۲ ماه</span><span>' + num(Math.min(k.watchHours, 4000)) + '/۴٬۰۰۰</span></div><div class="bar"><div class="bar-fill" style="width:' + pct(k.watchHours, 4000).toFixed(1) + '%"></div></div><div class="ms-row"><span>یا بازدید شورتس · ۹۰ روز</span><span>' + num(k.shortsViews) + '/۱۰M</span></div><div class="bar"><div class="bar-fill violet" style="width:' + pct(k.shortsViews, 10000000).toFixed(1) + '%"></div></div></div>',
+      '<div class="card ms-card"><div class="ms-top"><span class="ms-title">اسپرینت ۲۵ ویدیوی اوتلایر</span><span class="ms-val">' + num(k.videosPublished) + '/۲۵ ویدیوی بلند</span></div><div class="ms-row"><span>ویدیوهای منتشرشده</span><span>' + fa(pct(k.videosPublished, 25).toFixed(0)) + '٪</span></div><div class="bar"><div class="bar-fill" style="width:' + pct(k.videosPublished, 25).toFixed(1) + '%"></div></div><div class="ms-row"><span>پنجره</span><span>روزهای ۶۰–۹۰ · vidIQ 2026</span></div><div class="ms-row"><span>ریتم هفتگی</span><span>۳ بلند + ۱–۲ شورتس</span></div></div>'
     ].join('');
 
-    var weekTable = '<div class="table-wrap"><table class="data"><thead><tr><th>Week</th><th>Dates</th><th>Long-form (target 3)</th><th>Shorts (target 1–2)</th><th>Pillars</th><th>Status</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+    var weekTable = '<div class="table-wrap"><table class="data"><thead><tr><th>هفته</th><th>تاریخ</th><th>ویدیوی بلند (هدف ۳)</th><th>شورتس (هدف ۱–۲)</th><th>ستون‌ها</th><th>وضعیت</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
 
     return [
       '<div class="page-head">',
-      '  <div><div class="eyebrow">90-day roadmap · 2026–27</div><h1>The 25-Video Outlier Sprint</h1>',
-      '  <p class="lede">The 2026 data-backed plan: 3 long-form videos (10–14 min) + 1–2 Shorts every week, a 50/50 mix of trending news and evergreen search topics, 25+ long-form videos inside 60–90 days, and Early YPP at 500 subscribers + 3,000 watch hours.</p></div>',
-      '  <div class="page-actions"><button class="btn btn-sm btn-outline-gold" data-action="copy-command" data-cmd="weekly_report" type="button">' + ICON.copy + ' Weekly growth report command</button></div>',
+      '  <div><div class="eyebrow">نقشه راه ۹۰ روزه · ۲۰۲۶–۲۷</div><h1>اسپرینت ۲۵ ویدیوی اوتلایر</h1>',
+      '  <p class="lede">برنامهٔ داده‌محور ۲۰۲۶: هر هفته ۳ ویدیوی بلند (۱۰–۱۴ دقیقه) + ۱–۲ شورتس، ترکیب ۵۰/۵۰ اخبار ترند و موضوعات جست‌وجوی همیشه‌سبز، ۲۵+ ویدیوی بلند در ۶۰–۹۰ روز، و Early YPP در ۵۰۰ سابسکرایبر + ۳٬۰۰۰ ساعت تماشا.</p></div>',
+      '  <div class="page-actions"><button class="btn btn-sm btn-outline-gold" data-action="copy-command" data-cmd="weekly_report" type="button">' + ICON.copy + ' دستور گزارش رشد هفتگی</button></div>',
       '</div>',
 
       '<section class="section">',
       '  <div class="day-strip">',
-      '    <div class="card day-big"><div class="card-kicker">Sprint clock</div><div class="day-n">Day <span>' + day + '</span> <span style="font-size:26px;color:var(--muted)">/ 90</span></div><div class="day-sub">' + fmtDate(DATA.roadmap.start) + ' → ' + fmtDate(addDaysIso(DATA.roadmap.start, 89)) + ' · Week ' + cw + ' of 13</div><div class="bar mt-12"><div class="bar-fill" style="width:' + (day / 90 * 100).toFixed(1) + '%"></div></div></div>',
-      '    <div class="card"><div class="flex between center wrap gap-8"><div><div class="card-kicker">Weekly log</div><div class="card-title">Week ' + sel + ' · ' + fmtDateShort(wdates.start) + ' – ' + fmtDateShort(wdates.end) + (sel === cw ? ' · current' : '') + '</div></div><div class="week-pills">' + pills + '</div></div>',
+      '    <div class="card day-big"><div class="card-kicker">ساعت اسپرینت</div><div class="day-n">روز <span>' + fa(day) + '</span> <span style="font-size:26px;color:var(--muted)">/ ۹۰</span></div><div class="day-sub">' + fmtDate(DATA.roadmap.start) + ' → ' + fmtDate(addDaysIso(DATA.roadmap.start, 89)) + ' · هفتهٔ ' + fa(cw) + ' از ۱۳</div><div class="bar mt-12"><div class="bar-fill" style="width:' + (day / 90 * 100).toFixed(1) + '%"></div></div></div>',
+      '    <div class="card"><div class="flex between center wrap gap-8"><div><div class="card-kicker">دفتر هفتگی</div><div class="card-title">هفتهٔ ' + fa(sel) + ' · ' + fmtDateShort(wdates.start) + ' – ' + fmtDateShort(wdates.end) + (sel === cw ? ' · جاری' : '') + '</div></div><div class="week-pills">' + pills + '</div></div>',
       '      <div class="week-inputs">',
-      '        <div class="field"><label for="wk-lf">Long-form published <span class="faint">/ 3</span></label><input id="wk-lf" type="number" min="0" max="20" value="' + (wd.longform || 0) + '" data-change="week-field" data-field="longform" data-week="' + sel + '"></div>',
-      '        <div class="field"><label for="wk-sh">Shorts published <span class="faint">/ 2</span></label><input id="wk-sh" type="number" min="0" max="20" value="' + (wd.shorts || 0) + '" data-change="week-field" data-field="shorts" data-week="' + sel + '"></div>',
-      '        <div class="field"><label for="wk-subs">New subscribers</label><input id="wk-subs" type="number" min="0" value="' + (wd.subs || 0) + '" data-change="week-field" data-field="subs" data-week="' + sel + '"></div>',
-      '        <div class="field"><label for="wk-hrs">Watch hours gained</label><input id="wk-hrs" type="number" min="0" value="' + (wd.hours || 0) + '" data-change="week-field" data-field="hours" data-week="' + sel + '"></div>',
+      '        <div class="field"><label for="wk-lf">ویدیوی بلند منتشرشده <span class="faint">/ ۳</span></label><input id="wk-lf" type="number" min="0" max="20" value="' + (wd.longform || 0) + '" data-change="week-field" data-field="longform" data-week="' + sel + '"></div>',
+      '        <div class="field"><label for="wk-sh">شورتس منتشرشده <span class="faint">/ ۲</span></label><input id="wk-sh" type="number" min="0" max="20" value="' + (wd.shorts || 0) + '" data-change="week-field" data-field="shorts" data-week="' + sel + '"></div>',
+      '        <div class="field"><label for="wk-subs">سابسکرایبر جدید</label><input id="wk-subs" type="number" min="0" value="' + (wd.subs || 0) + '" data-change="week-field" data-field="subs" data-week="' + sel + '"></div>',
+      '        <div class="field"><label for="wk-hrs">ساعت تماشای به‌دست‌آمده</label><input id="wk-hrs" type="number" min="0" value="' + (wd.hours || 0) + '" data-change="week-field" data-field="hours" data-week="' + sel + '"></div>',
       '      </div>',
-      '      <div class="mono faint small mt-8">PILLARS THIS WEEK: ' + pillarsDoneSel + '/5 · long-form ' + (wd.longform || 0) + '/3 · Shorts ' + (wd.shorts || 0) + '/2</div>',
+      '      <div class="mono faint small mt-8">ستون‌های این هفته: ' + fa(pillarsDoneSel) + '/۵ · بلند ' + fa(wd.longform || 0) + '/۳ · شورتس ' + fa(wd.shorts || 0) + '/۲</div>',
       '    </div>',
       '  </div>',
       '</section>',
 
       '<section class="section">',
-      '  <div class="section-head"><div><div class="eyebrow">5 weekly pillars</div><h2>Week ' + sel + ' non-negotiables</h2><p class="sub">Tap a pillar to tick it for the selected week. These are the five things that have to be true every single week.</p></div><div class="right"><span class="chip chip-gold">' + pillarsDoneSel + '/5 done · Week ' + sel + '</span></div></div>',
+      '  <div class="section-head"><div><div class="eyebrow">۵ ستون هفتگی</div><h2>خطوط قرمز هفتهٔ ' + fa(sel) + '</h2><p class="sub">روی هر ستون بزن تا برای هفتهٔ انتخابی تیک بخورد. این‌ها پنج چیزی هستند که باید هر هفته درست باشند.</p></div><div class="right"><span class="chip chip-gold">' + fa(pillarsDoneSel) + '/۵ انجام‌شده · هفتهٔ ' + fa(sel) + '</span></div></div>',
       '  <div class="pillar-grid">' + pillarsHtml + '</div>',
       '</section>',
 
       '<section class="section">',
-      '  <div class="section-head"><div><div class="eyebrow">Weekly tracker</div><h2>13-week log</h2></div></div>',
+      '  <div class="section-head"><div><div class="eyebrow">پیگیری هفتگی</div><h2>دفتر ۱۳ هفته</h2></div></div>',
       '  ' + weekTable,
       '</section>',
 
       '<section class="section">',
-      '  <div class="section-head"><div><div class="eyebrow">Phases</div><h2>The 90-day path</h2></div></div>',
+      '  <div class="section-head"><div><div class="eyebrow">فازها</div><h2>مسیر ۹۰ روزه</h2></div></div>',
       '  <div class="grid grid-3">' + phasesHtml + '</div>',
       '</section>',
 
       '<section class="section">',
-      '  <div class="section-head"><div><div class="eyebrow">Milestones</div><h2>Where the numbers need to land</h2></div></div>',
+      '  <div class="section-head"><div><div class="eyebrow">نقاط عطف</div><h2>اعداد باید کجا بنشینند</h2></div></div>',
       '  <div class="milestone-grid">' + milestonesHtml + '</div>',
       '</section>'
     ].join('\n');
   }
 
-  /* ------------------------------------------------------------------ VIEW: QA-31 Gate */
-  function renderQA() {
-    var active = state.episodes;
-    var selId = state.ui.qaEpisode;
-    var ep = getEp(selId) || active[0];
-    if (!ep) return '<div class="page-head"><div><h1>QA-31 Gate</h1></div></div><div class="card"><p class="muted">Add an episode in the Pipeline first.</p></div>';
-    state.ui.qaEpisode = ep.id;
-    var q = qaVerdict(ep);
-    var ringCls = q.verdict === 'pass' ? 'green' : q.verdict === 'veto' ? 'red' : 'gold';
-    var verdictLabel = q.verdict === 'pass' ? 'CLEARED FOR PUBLISH' : q.verdict === 'veto' ? 'VETO — RELEASE BLOCKED' : 'PASS WITH WARNINGS';
-    var verdictSub = q.verdict === 'pass' ? 'All 15 checks pass. QA-31 does not object to release.' : q.verdict === 'veto' ? 'QA-31 Guardrail exercises its binding veto over all 31 other agents. Open blockers: ' + q.blockers.join(', ') + '.' : 'Release allowed, but open warnings: ' + q.warnings.join(', ') + '.';
+  /* ------------------------------------------------------------------ VIEW: قوانین و اتوماسیون */
+  function renderRules() {
+    var g = DATA.governance || {};
+    var tiers = g.tiers || [];
+    var rej = g.rejection || {};
+    var d = DATA.directive || {};
+    var rules = (DATA.brand && DATA.brand.growthRules) || [];
+    var autos = DATA.automations || [];
+    var qaAgent = AGENTS_BY_ID['QA-31'];
 
-    var epChips = active.map(function (e) {
-      var qv = qaVerdict(e);
-      return '<button class="filter-chip' + (e.id === ep.id ? ' active' : '') + (qv.verdict === 'veto' ? ' ember' : '') + '" data-action="set-qa-episode" data-ep="' + esc(e.id) + '" type="button">' + esc(e.code) + ' · ' + qv.pass + '/15</button>';
-    }).join('');
-
-    var rows = DATA.checks.map(function (c) {
-      var ok = !!ep.qa[c.id];
-      var cls = ok ? ' pass' : (c.severity === 'blocker' ? ' fail-blocker' : ' fail-warning');
+    var tierCards = tiers.map(function (t) {
       return [
-        '<div class="qa-row' + cls + '" role="checkbox" aria-checked="' + ok + '" tabindex="0" data-action="toggle-qa" data-check="' + c.id + '">',
-        '  <span class="qa-check">' + (ok ? '✓' : '') + '</span>',
-        '  <span class="qa-id">' + c.id + '</span>',
-        '  <div><div class="qa-title">' + esc(c.title) + '</div><div class="qa-summary">' + esc(c.summary) + '</div></div>',
-        '  <span class="chip ' + (c.severity === 'blocker' ? 'chip-red' : 'chip-gold') + '">' + c.severity.toUpperCase() + '</span>',
+        '<div class="tier-card t-' + t.id + '">',
+        '  <div class="tier-head"><span class="tier-name">' + esc(t.label_fa) + '</span><span class="tier-count">' + fa(t.agentCount) + '</span></div>',
+        '  <div class="tier-sub">' + fa(t.agentCount) + ' ایجنت · ' + fa(t.actionCount) + ' از ' + fa(g.actionsTotal || 49) + ' اقدام</div>',
+        '  <div class="tier-desc">' + esc(t.summary_fa) + '</div>',
+        '  <div class="tier-examples">مثال‌ها: ' + esc((t.examples_fa || []).join(' · ')) + '</div>',
+        '  <div class="btn-row" style="gap:5px;margin-top:2px">' + (t.requiresApproval ? '<span class="chip chip-gold">نیازمند تأیید</span>' : '<span class="chip chip-green">اجرای خودکار</span>') + (t.irreversible ? '<span class="chip chip-red">برگشت‌ناپذیر</span>' : '') + (t.notifiesHuman ? '<span class="chip chip-steel">اطلاع به انسان</span>' : '') + '</div>',
         '</div>'
       ].join('');
     }).join('');
 
-    var qaAgent = AGENTS_BY_ID['QA-31'];
+    var reasonChips = (rej.reasonCodes || []).map(function (r) {
+      return '<span class="chip chip-muted" style="white-space:normal">' + esc(r.label_fa) + '</span>';
+    }).join('');
+
+    var autoRows = autos.map(function (a) {
+      return '<div class="auto-row"><div><div class="auto-title">' + esc(a.title) + '</div><div class="auto-sub">' + esc(a.scheduleFa || a.kindFa || '') + (a.nextRunAt ? ' · اجرای بعدی: ' + esc(shortTime(a.nextRunAt)) : '') + (a.lastRunAt ? ' · آخرین اجرا: ' + esc(shortTime(a.lastRunAt)) : '') + '</div></div><div class="auto-right"><span class="chip ' + (a.active ? 'chip-green' : 'chip-muted') + '">' + (a.active ? 'فعال' : 'متوقف') + '</span></div></div>';
+    }).join('') || '<p class="small faint">اتوماسیونی ثبت نشده است.</p>';
+
     return [
       '<div class="page-head">',
-      '  <div><div class="eyebrow">QA-31 compliance &amp; pre-publish gate</div><h1>Inspector General Gate</h1>',
-      '  <p class="lede">The 15 deterministic YouTube policy and quality checks from YouTube’s inauthentic-content update (15 July 2025). Any open blocker sets the verdict to VETO — the binding right of QA-31 Guardrail over all 31 other agents before anything is published.</p></div>',
-      '  <div class="page-actions"><button class="btn btn-sm btn-ember" data-action="copy-command" data-cmd="qa_audit" type="button">' + ICON.copy + ' Run QA-31 audit (Asra command)</button></div>',
+      '  <div><div class="eyebrow">حکمرانی، قوانین و اتوماسیون‌ها</div><h1>قوانین و اتوماسیون</h1>',
+      '  <p class="lede">قواعدی که ۳۲ ایجنت را مهار می‌کنند: دروازهٔ ریسک ۴ سطحی ۲۰۲۶، مسیر رد ساختاریافته، فرمان سراسری شرکت، ۵ قانون رشد در هر آپلود و اتوماسیون‌های فعال. تصمیم‌های برگشت‌ناپذیر (انتشار، هزینه، قرارداد MCN) فقط با تأیید صریح انسانی اجرا می‌شوند.</p></div>',
+      '  <div class="page-actions"><button class="btn btn-sm btn-outline-gold" data-action="copy-command" data-cmd="directive" type="button">' + ICON.copy + ' کپی دستور ابلاغ فرمان</button></div>',
       '</div>',
 
-      '<div class="toolbar"><span class="mono faint small" style="letter-spacing:.1em;text-transform:uppercase">GATE FOR EPISODE:</span><div class="filter-chips">' + epChips + '</div></div>',
+      '<section class="section">',
+      '  <div class="section-head"><div><div class="eyebrow">دروازهٔ ریسک ۴ سطحی · نسخهٔ ' + esc(g.version || '2.0.0') + '</div><h2>Human-in-the-Loop: خودکار ۱۲ · اطلاع‌رسانی ۱ · پیش‌نویس ۱۶ · قفل انسانی ۳</h2><p class="sub">' + fa(g.actionsTotal || 49) + ' اقدام طبقه‌بندی شده است. ' + esc(g.unclassifiedActionFa || 'اقدام طبقه‌بندی‌نشده fail-closed مسدود است.') + '</p></div></div>',
+      '  <div class="tier-grid">' + tierCards + '</div>',
+      '  <div class="card card-red mt-12">',
+      '    <div class="card-kicker" style="color:#ff9c9c">' + esc(rej.title_fa || 'مسیر رد') + '</div>',
+      '    <div class="card-title">حداکثر ' + fa(rej.maxRevisionCycles || 2) + ' چرخهٔ بازنگری · سپس ' + esc(rej.onExhaustedFa || 'توقف و بایگانی') + '</div>',
+      '    <p class="small muted mt-8">' + esc(rej.text_fa || '') + '</p>',
+      '    <div class="btn-row mt-8" style="gap:6px">' + reasonChips + '</div>',
+      '  </div>',
+      '</section>',
 
-      '<div class="qa-grid">',
-      '  <div>',
-      '    <div class="card" style="margin-bottom:12px;padding:14px 16px"><div class="flex between center wrap gap-8"><div><div class="card-kicker">Inspecting</div><div class="card-title" style="font-size:22px">' + esc(ep.code) + ' · ' + esc(ep.title) + '</div></div>' + statusChip(ep.status) + '</div></div>',
-      '    <div class="qa-list">' + rows + '</div>',
-      '  </div>',
-      '  <div class="verdict-box">',
-      '    <div class="card ' + (q.verdict === 'veto' ? 'card-red' : q.verdict === 'warn' ? 'card-gold' : 'card-gold') + '">',
-      '      <div class="ring-wrap"><div class="ring ' + ringCls + '" style="--p:' + (q.pass / q.total * 100).toFixed(1) + '"><div class="ring-txt">' + q.pass + '/' + q.total + '<small>CHECKS</small></div></div>',
-      '      <div><div class="verdict-line">' + verdictLabel + '</div><div class="verdict-sub">' + esc(verdictSub) + '</div></div></div>',
-      '      <hr class="hr">',
-      '      <div class="btn-row">',
-      '        <button class="btn btn-sm btn-gold" data-action="qa-mark-all" data-ep="' + esc(ep.id) + '" type="button">Mark all 15 pass</button>',
-      '        <button class="btn btn-sm btn-ghost" data-action="qa-reset" data-ep="' + esc(ep.id) + '" type="button">Reset gate</button>',
-      '        <button class="btn btn-sm btn-outline-gold" data-action="copy-command" data-cmd="ep_qa" data-ep="' + esc(ep.id) + '" type="button">' + ICON.copy + ' Copy QA-31 command</button>',
-      '      </div>',
-      '      <p class="small faint mt-8">Blockers: ' + DATA.checks.filter(function (c) { return c.severity === 'blocker'; }).length + ' · Warnings: ' + DATA.checks.filter(function (c) { return c.severity === 'warning'; }).length + '. A failed blocker blocks the release; a warning is flagged but does not block.</p>',
+      '<section class="section">',
+      '  <div class="card card-gold">',
+      '    <div class="card-kicker">فرمان سراسری شرکت · صادرشده در ' + fmtDate(d.issued) + ' · برای همهٔ ۳۲ ایجنت</div>',
+      '    <div class="card-title">' + esc(d.title_fa || '') + '</div>',
+      '    <p class="mt-8" style="color:var(--text-2);max-width:1000px">' + esc(d.statement_fa || '') + '</p>',
+      '    <div class="grid grid-3 mt-12">',
+      (d.pillars || []).map(function (p) {
+        return '<div class="rule-card"><div class="rule-title">' + esc(p.name) + '</div><div class="rule-text">' + esc(p.rule) + '</div></div>';
+      }).join(''),
       '    </div>',
-      '    <div class="card card-red">',
-      '      <div class="flex between center wrap gap-8"><div><div class="card-kicker" style="color:#ff9c9c">QA-31 Guardrail</div><div class="card-title">Inspector General &amp; Security Auditor</div></div><span class="veto-ribbon">⚖ Veto Power</span></div>',
-      '      <p class="small muted mt-8">' + esc(qaAgent ? qaAgent.role : '') + ' — <span dir="rtl" lang="fa">بازرس کل، حراست، بازرسی، ایرادگیری، عیب‌یابی و تحقیق متقابل</span></p>',
-      '      <ul class="small" style="color:#ffd5d5;margin:10px 0 0;padding-left:16px;line-height:1.5">',
-      '        <li><strong>Security &amp; account protection (حراست):</strong> 2FA, recovery codes, least privilege, Content ID, licensing, zero-strike log.</li>',
-      '        <li><strong>Cross-checking &amp; deep counter-research (تحقیق متقابل):</strong> re-verify every number against primary documents; hunt disconfirming evidence.</li>',
-      '        <li><strong>Fault-finding &amp; debugging (ایرادگیری و عیب‌یابی):</strong> defects in code, scripts, audio/video and SEO, each logged with a reproducible fix.</li>',
-      '        <li><strong>Binding veto (حق وتو):</strong> blocks the release of any output from the other 31 agents until every blocker is closed.</li>',
-      '      </ul>',
-      '      <hr class="hr">',
-      '      <p class="small faint">Reference: YouTube Channel Monetization Policies — inauthentic content update (15 Jul 2025), support.google.com/youtube/answer/1311392. Policy packages: Pilot #01 ' + (DATA.pkgSummary['pilot-01'].artifacts[0]) + '/' + DATA.pkgSummary['pilot-01'].artifacts[1] + ' artefacts · ' + DATA.pkgSummary['pilot-01'].compliance + '% · fingerprint ' + DATA.pkgSummary['pilot-01'].fingerprint + '; Pilot #02 ' + DATA.pkgSummary['pilot-02'].compliance + '% · fingerprint ' + DATA.pkgSummary['pilot-02'].fingerprint + '.</p>',
-      '    </div>',
+      '    <div class="btn-row mt-12">' + (d.guardrails_fa || []).map(function (gx) { return '<span class="chip chip-gold" style="white-space:normal">' + esc(gx) + '</span>'; }).join('') + '</div>',
       '  </div>',
-      '</div>'
+      '</section>',
+
+      '<section class="section">',
+      '  <div class="section-head"><div><div class="eyebrow">۵ قانون رشد در هر آپلود</div><h2>هنر رشد — بدون استثنا</h2><p class="sub">این پنج قانون روی هر ویدیوی بلند و شورتس اعمال می‌شوند و در ۱۵ چک QA-31 هم بازرسی می‌شوند.</p></div></div>',
+      '  <div class="grid grid-2">',
+      rules.map(function (r, i) {
+        return '<div class="rule-card"><div class="card-kicker">قانون ' + fa(i + 1) + '</div><div class="rule-title">' + esc(r.title) + '</div><div class="rule-text">' + esc(r.rule) + '</div></div>';
+      }).join(''),
+      '  </div>',
+      '</section>',
+
+      '<section class="section">',
+      '  <div class="section-head"><div><div class="eyebrow">اتوماسیون‌های فعال</div><h2>کارهای زمان‌بندی‌شدهٔ آسرا</h2><p class="sub">این‌ها از پوشهٔ <span class="mono">scheduled-actions</span> خوانده می‌شوند و بدون دخالت شما در زمان مقرر اجرا می‌شوند.</p></div><div class="right"><span class="chip chip-green">' + fa(autos.filter(function (a) { return a.active; }).length) + ' اتوماسیون فعال</span></div></div>',
+      '  <div class="card"><div class="action-list">' + autoRows + '</div></div>',
+      '</section>',
+
+      '<section class="section">',
+      '  <div class="card card-red">',
+      '    <div class="flex between center wrap gap-8"><div><div class="card-kicker" style="color:#ff9c9c">QA-31 Guardrail</div><div class="card-title">بازرس کل، حراست، بازرسی، ایرادگیری، عیب‌یابی و تحقیق متقابل</div></div><span class="veto-ribbon">⚖ حق وتو</span></div>',
+      '    <p class="small muted mt-8">' + esc(qaAgent ? qaAgent.role : '') + ' — حق وتوی الزام‌آور بر خروجی هر ۳۱ ایجنت دیگر پیش از انتشار.</p>',
+      '    <ul class="small" style="color:#ffd5d5;margin:10px 0 0;line-height:1.7">' + (qaAgent ? qaAgent.authority_fa.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') : '') + '</ul>',
+      '    <hr class="hr">',
+      '    <p class="small faint">مرجع: YouTube Channel Monetization Policies — به‌روزرسانی محتوای غیراصیل (۱۵ ژوئیه ۲۰۲۵)، support.google.com/youtube/answer/1311392. سیاست‌های دقیق در تب «پایپ‌لاین و QA-31» به‌صورت تعاملی در دسترس است.</p>',
+      '  </div>',
+      '</section>'
     ].join('\n');
   }
 
-  /* ------------------------------------------------------------------ VIEW: Monetization */
+  /* ------------------------------------------------------------------ VIEW: نقد درآمد */
   function renderMonetization() {
     var k = state.kpis, p = state.payout;
     var policyEpisodes = state.episodes.filter(function (e) { return e.status !== 'idea'; });
     var policyPass = policyEpisodes.filter(function (e) { return qaVerdict(e).verdict === 'pass'; }).length;
     var preflightDone = DATA.payout.preflight.filter(function (_, i) { return p.preflight[i]; }).length;
     var reqs = [
-      { name: 'Subscribers', sub: 'Full YPP threshold · Early YPP at 500', val: num(k.subscribers) + ' / 1,000', ok: k.subscribers >= 1000 },
-      { name: 'Watch hours · 12 months', sub: 'Or 10,000,000 Shorts views in 90 days', val: num(k.watchHours) + ' / 4,000', ok: k.watchHours >= 4000 },
-      { name: 'Shorts views · 90 days', sub: 'Alternative route to YPP', val: num(k.shortsViews) + ' / 10,000,000', ok: k.shortsViews >= 10000000 },
-      { name: 'Policy compliance', sub: 'Last 3 uploads 100% QA-31 pass', val: policyPass + ' / ' + policyEpisodes.length + ' episodes pass', ok: policyEpisodes.length > 0 && policyPass === policyEpisodes.length },
-      { name: 'Channel country of residence', sub: 'Set 29 Dec 2026 · never change to Iran', val: DATA.payout.country + ' ✓', ok: true },
-      { name: 'AdSense account linked', sub: 'Link in YouTube Studio → Earn after YPP approval', val: p.adsenseLinked ? 'Linked ✓' : 'Not yet', ok: !!p.adsenseLinked },
-      { name: 'Payment path chosen', sub: 'Path A trusted-contact AdSense or Path B vetted MCN', val: p.chosenPath ? ('Path ' + p.chosenPath) : 'Undecided', ok: !!p.chosenPath },
-      { name: '2FA + zero strikes', sub: 'Authenticator + offline backup codes · 0 copyright / community strikes', val: p.preflight[2] ? 'Active ✓' : 'Pending', ok: !!p.preflight[2] }
+      { name: 'سابسکرایبر', sub: 'آستانهٔ Full YPP · Early YPP در ۵۰۰', val: num(k.subscribers) + ' / ۱٬۰۰۰', ok: k.subscribers >= 1000 },
+      { name: 'ساعت تماشا · ۱۲ ماه', sub: 'یا ۱۰٬۰۰۰٬۰۰۰ بازدید شورتس در ۹۰ روز', val: num(k.watchHours) + ' / ۴٬۰۰۰', ok: k.watchHours >= 4000 },
+      { name: 'بازدید شورتس · ۹۰ روز', sub: 'مسیر جایگزین YPP', val: num(k.shortsViews) + ' / ۱۰٬۰۰۰٬۰۰۰', ok: k.shortsViews >= 10000000 },
+      { name: 'انطباق سیاست‌ها', sub: '۳ آپلود آخر ۱۰۰٪ قبول در QA-31', val: fa(policyPass) + ' / ' + fa(policyEpisodes.length) + ' اپیزود قبول', ok: policyEpisodes.length > 0 && policyPass === policyEpisodes.length },
+      { name: 'کشور سکونت کانال', sub: '۲۹ دسامبر ۲۰۲۶ تنظیم شد · هرگز به ایران تغییر نده', val: DATA.payout.country + ' ✓', ok: true },
+      { name: 'حساب AdSense متصل', sub: 'پس از تأیید YPP در YouTube Studio → درآمد متصل کن', val: p.adsenseLinked ? 'متصل ✓' : 'هنوز نه', ok: !!p.adsenseLinked },
+      { name: 'مسیر پرداخت انتخاب‌شده', sub: 'مسیر A (فرد مورد اعتماد) یا مسیر B (MCN بازرسی‌شده)', val: p.chosenPath ? ('مسیر ' + (p.chosenPath === 'A' ? 'A' : 'B')) : 'تعیین‌نشده', ok: !!p.chosenPath },
+      { name: '2FA + صفر استرایک', sub: 'اپ احرازگر + کدهای پشتیبان آفلاین · ۰ استرایک کپی‌رایت/انجمن', val: p.preflight[2] ? 'فعال ✓' : 'در انتظار', ok: !!p.preflight[2] }
     ];
     var done = reqs.filter(function (r) { return r.ok; }).length;
     var readiness = Math.round(done / reqs.length * 100);
-    var ringCls = readiness >= 100 ? 'green' : readiness >= 50 ? 'gold' : 'gold';
+    var ringCls = readiness >= 100 ? 'green' : 'gold';
 
     var reqHtml = reqs.map(function (r) {
-      var chip = r.ok ? '<span class="chip chip-green">✓ Ready</span>' : '<span class="chip chip-muted">Pending</span>';
-      if (r.name === 'AdSense account linked') chip = '<button class="btn btn-xs ' + (r.ok ? 'btn-ghost' : 'btn-outline-gold') + '" data-action="toggle-adsense" type="button">' + (r.ok ? 'Mark not linked' : 'Mark linked') + '</button>';
+      var chip = r.ok ? '<span class="chip chip-green">✓ آماده</span>' : '<span class="chip chip-muted">در انتظار</span>';
+      if (r.name === 'حساب AdSense متصل') chip = '<button class="btn btn-xs ' + (r.ok ? 'btn-ghost' : 'btn-outline-gold') + '" data-action="toggle-adsense" type="button">' + (r.ok ? 'علامت «متصل نیست»' : 'علامت «متصل شد»') + '</button>';
       return '<div class="req-row"><div class="req-name">' + esc(r.name) + '<small>' + esc(r.sub) + '</small></div><div class="req-val"><span>' + esc(r.val) + '</span>' + chip + '</div></div>';
     }).join('');
 
     var hardRules = DATA.payout.hardRules.map(function (r) {
       var on = !!p.hardRules[r.id];
-      return '<li><button class="check-item' + (on ? ' done' : '') + '" data-action="toggle-payout" data-group="hardRules" data-key="' + r.id + '" type="button" style="width:100%;text-align:left"><span class="box">✓</span><span class="ctext">' + esc(r.text) + '</span></button></li>';
+      return '<li><button class="check-item' + (on ? ' done' : '') + '" data-action="toggle-payout" data-group="hardRules" data-key="' + r.id + '" type="button" style="width:100%"><span class="box">✓</span><span class="ctext">' + esc(r.text) + '</span></button></li>';
     }).join('');
 
     function checklist(group, items) {
       return '<ul class="checklist">' + items.map(function (t, i) {
         var on = !!(p[group] && p[group][i]);
-        return '<li><button class="check-item' + (on ? ' done' : '') + '" data-action="toggle-payout" data-group="' + group + '" data-key="' + i + '" type="button" style="width:100%;text-align:left"><span class="box">✓</span><span class="ctext">' + esc(t) + '</span></button></li>';
+        return '<li><button class="check-item' + (on ? ' done' : '') + '" data-action="toggle-payout" data-group="' + group + '" data-key="' + i + '" type="button" style="width:100%"><span class="box">✓</span><span class="ctext">' + esc(t) + '</span></button></li>';
       }).join('') + '</ul>';
     }
     function countDone(group, n) { var c = 0; for (var i = 0; i < n; i++) if (p[group] && p[group][i]) c++; return c; }
 
     var preflight = DATA.payout.preflight.map(function (t, i) {
       var on = !!p.preflight[i];
-      return '<li><button class="check-item' + (on ? ' done' : '') + '" data-action="toggle-preflight" data-key="' + i + '" type="button" style="width:100%;text-align:left"><span class="box">✓</span><span class="ctext">' + esc(t) + '</span></button></li>';
+      return '<li><button class="check-item' + (on ? ' done' : '') + '" data-action="toggle-preflight" data-key="' + i + '" type="button" style="width:100%"><span class="box">✓</span><span class="ctext">' + esc(t) + '</span></button></li>';
     }).join('');
 
     var mcnRows = DATA.payout.mcn.map(function (name) {
@@ -1311,115 +1683,139 @@
       var note = (p.mcnNotes && p.mcnNotes[name]) || '';
       return [
         '<tr>',
-        '  <td><strong>' + esc(name) + '</strong><span class="cell-sub">MCN / payout intermediary · candidate</span></td>',
-        '  <td class="small muted" style="min-width:220px">Entity &amp; registry check · revenue share % · payout schedule &amp; minimum · references · Iran payout experience · red flags</td>',
-        '  <td><select data-change="mcn-decision" data-name="' + esc(name) + '" aria-label="Decision for ' + esc(name) + '">',
-        ['undecided:Undecided', 'shortlist:Shortlist', 'contacted:Contacted', 'rejected:Rejected'].map(function (o) { var kv = o.split(':'); return '<option value="' + kv[0] + '"' + (dec === kv[0] ? ' selected' : '') + '>' + kv[1] + '</option>'; }).join(''),
+        '  <td><strong>' + esc(name) + '</strong><span class="cell-sub">MCN / واسطهٔ پرداخت · نامزد</span></td>',
+        '  <td class="small muted" style="min-width:220px">احراز هویت و استعلام ثبتی · درصد سهم درآمد · زمان‌بندی و حداقل پرداخت · معرفی‌ها · تجربهٔ پرداخت به ایران · پرچم‌های قرمز</td>',
+        '  <td><select data-change="mcn-decision" data-name="' + esc(name) + '" aria-label="تصمیم برای ' + esc(name) + '">',
+        [['undecided', 'تعیین‌نشده'], ['shortlist', 'فهرست کوتاه'], ['contacted', 'تماس گرفته‌شده'], ['rejected', 'ردشده']].map(function (o) { return '<option value="' + o[0] + '"' + (dec === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join(''),
         '  </select></td>',
-        '  <td><input type="text" value="' + esc(note) + '" placeholder="Notes…" data-change="mcn-note" data-name="' + esc(name) + '" aria-label="Notes for ' + esc(name) + '"></td>',
+        '  <td><input type="text" value="' + esc(note) + '" placeholder="یادداشت…" data-change="mcn-note" data-name="' + esc(name) + '" aria-label="یادداشت برای ' + esc(name) + '"></td>',
         '</tr>'
       ].join('');
     }).join('');
 
     var ledgerRows = (p.ledger || []).map(function (l, i) {
       var toman = Number(l.usd || 0) * Number(l.rate || 0) - Number(l.fee || 0);
-      return '<tr><td class="mono small">' + esc(l.date) + '</td><td class="num">$' + num(l.usd) + '</td><td class="num">' + num(l.rate) + '</td><td class="num">' + num(l.fee) + '</td><td class="num"><strong>' + Math.round(toman).toLocaleString('en-US') + '</strong> T</td><td><button class="btn btn-xs btn-danger" data-action="del-ledger" data-idx="' + i + '" type="button">×</button></td></tr>';
+      return '<tr><td class="mono small">' + esc(fa(l.date)) + '</td><td class="num">$' + num(l.usd) + '</td><td class="num">' + num(l.rate) + '</td><td class="num">' + num(l.fee) + '</td><td class="num"><strong>' + num(Math.round(toman)) + '</strong> ت</td><td><button class="btn btn-xs btn-danger" data-action="del-ledger" data-idx="' + i + '" type="button">×</button></td></tr>';
     }).join('');
     var ledgerTotal = (p.ledger || []).reduce(function (s, l) { return s + Number(l.usd || 0) * Number(l.rate || 0) - Number(l.fee || 0); }, 0);
 
     return [
       '<div class="page-head">',
-      '  <div><div class="eyebrow">Monetization &amp; payout guide · Iran → Toman</div><h1>YPP Readiness &amp; Payout</h1>',
-      '  <p class="lede">Preparation so the first YouTube Partner Program earnings can be collected safely in Toman — without risking the channel, the Google account or AdSense. Operational readiness checklist only; confirm final setup with a qualified professional.</p></div>',
-      '  <div class="page-actions"><button class="btn btn-sm btn-outline-gold" data-action="copy-command" data-cmd="mcn_due_diligence" type="button">' + ICON.copy + ' MCN due-diligence command</button></div>',
+      '  <div><div class="eyebrow">راهنمای مانیتایزیشن و پرداخت · ایران → تومان</div><h1>آمادگی YPP و پرداخت</h1>',
+      '  <p class="lede">آماده‌سازی برای اینکه اولین درآمد YouTube Partner Program بی‌خطر و به تومان برداشت شود — بدون به خطر انداختن کانال، اکانت گوگل یا AdSense. این فقط چک‌لیست آمادگی عملیاتی است؛ تنظیم نهایی را با یک متخصص واجد شرایط تأیید کن.</p></div>',
+      '  <div class="page-actions"><button class="btn btn-sm btn-outline-gold" data-action="copy-command" data-cmd="mcn_due_diligence" type="button">' + ICON.copy + ' دستور due-diligence MCN</button></div>',
       '</div>',
 
       '<section class="section">',
       '  <div class="grid grid-2">',
       '    <div class="card">',
-      '      <div class="ring-wrap" style="margin-bottom:12px"><div class="ring ' + ringCls + '" style="--p:' + readiness + '"><div class="ring-txt">' + readiness + '%<small>READY</small></div></div><div><div class="card-kicker">YPP readiness tracker</div><div class="card-title" style="font-size:26px">' + done + ' of ' + reqs.length + ' requirements met</div><p class="small muted mt-8">Channel country: <strong>' + esc(DATA.payout.country) + '</strong> · Studio currency: <strong>' + esc(DATA.payout.currency) + '</strong> · Early YPP at 500 subs + 3,000 hours.</p></div></div>',
+      '      <div class="ring-wrap" style="margin-bottom:12px"><div class="ring ' + ringCls + '" style="--p:' + readiness + '"><div class="ring-txt">' + fa(readiness) + '٪<small>آماده</small></div></div><div><div class="card-kicker">ردیاب آمادگی YPP</div><div class="card-title" style="font-size:23px">' + fa(done) + ' از ' + fa(reqs.length) + ' شرط برقرار است</div><p class="small muted mt-8">کشور کانال: <strong>' + esc(DATA.payout.country) + '</strong> · واحد پول استودیو: <strong>' + esc(DATA.payout.currency) + '</strong> · Early YPP در ۵۰۰ سابسکرایبر + ۳٬۰۰۰ ساعت.</p></div></div>',
       '      ' + reqHtml,
       '    </div>',
       '    <div style="display:flex;flex-direction:column;gap:14px">',
       '      <div class="card">',
-      '        <div class="card-kicker">Three hard rules — never break these</div>',
-      '        <div class="card-title">Safety rails</div>',
+      '        <div class="card-kicker">سه قانون سخت — هرگز نقض نشود</div>',
+      '        <div class="card-title">ریل‌های ایمنی</div>',
       '        <ul class="checklist mt-12">' + hardRules + '</ul>',
       '      </div>',
       '      <div class="card card-gold">',
-      '        <div class="card-kicker">Payment mechanics</div>',
-      '        <div class="card-title">$' + DATA.payout.thresholdUsd + ' threshold · ' + esc(DATA.payout.cycle) + ' cycle</div>',
-      '        <p class="small muted mt-8">AdSense pays once your balance reaches the <strong>$' + DATA.payout.thresholdUsd + '</strong> threshold. Payments are issued between the <strong>' + DATA.payout.cycle + '</strong> of the month following the month the threshold was crossed (bank transfer / wire where available).</p>',
-      '        <p class="small muted mt-8">Then: AdSense statement → convert USD → Toman through a reputable exchange → record date, USD, FX rate, Toman received and fee in the ledger below.</p>',
+      '        <div class="card-kicker">مکانیک پرداخت</div>',
+      '        <div class="card-title">آستانهٔ ' + fa(DATA.payout.thresholdUsd) + ' دلاری · سیکل ' + esc(DATA.payout.cycle) + '</div>',
+      '        <p class="small muted mt-8">AdSense وقتی موجودی به آستانهٔ <strong>' + fa(DATA.payout.thresholdUsd) + ' دلار</strong> رسید پرداخت می‌کند. پرداخت‌ها بین <strong>' + esc(DATA.payout.cycle) + '</strong> ماهِ بعد از ماه عبور از آستانه صادر می‌شوند (برداشت بانکی / حواله در صورت وجود).</p>',
+      '        <p class="small muted mt-8">سپس: صورت‌حساب AdSense → تبدیل دلار → تومان از طریق صرافی معتبر → ثبت تاریخ، دلار، نرخ ارز، تومان دریافتی و کارمزد در دفتر زیر.</p>',
       '      </div>',
       '    </div>',
       '  </div>',
       '</section>',
 
       '<section class="section">',
-      '  <div class="section-head"><div><div class="eyebrow">Choose one payout path</div><h2>Path A — trusted contact vs Path B — MCN</h2><p class="sub">Google must see a payee who really lives in the country of the AdSense account. Never use an Iran IP, address, phone or bank account for AdSense; never change the channel’s country.</p></div><div class="right"><span class="chip ' + (p.chosenPath ? 'chip-gold' : 'chip-muted') + '">Current: ' + (p.chosenPath ? 'Path ' + p.chosenPath : 'Undecided') + '</span></div></div>',
+      '  <div class="section-head"><div><div class="eyebrow">یک مسیر پرداخت را انتخاب کن</div><h2>مسیر A — فرد مورد اعتماد در برابر مسیر B — MCN</h2><p class="sub">گوگل باید دریافت‌کننده‌ای را ببیند که واقعاً در کشور حساب AdSense زندگی می‌کند. هرگز با IP، آدرس، تلفن یا حساب بانکی ایران وارد AdSense نشو و کشور کانال را عوض نکن.</p></div><div class="right"><span class="chip ' + (p.chosenPath ? 'chip-gold' : 'chip-muted') + '">فعلی: ' + (p.chosenPath ? 'مسیر ' + p.chosenPath : 'تعیین‌نشده') + '</span></div></div>',
       '  <div class="grid grid-2">',
       '    <div class="card path-card' + (p.chosenPath === 'A' ? ' selected' : '') + '">',
-      '      <div class="path-head"><div><div class="card-kicker">Path A · recommended if a trusted relative lives abroad</div><div class="path-title">Trusted contact’s AdSense (UAE / Turkey / EU / US)</div></div><span class="path-badge">A</span></div>',
-      '      <p class="card-note">The trusted person (a real resident of that country) opens/holds the AdSense account in their own name, with their own address, tax info (W-9 / W-8BEN) and local bank account. Link that publisher ID in YouTube Studio → Earn. The AdSense payee name must match the bank account holder.</p>',
+      '      <div class="path-head"><div><div class="card-kicker">مسیر A · اگر خویشاوند مورد اعتماد در خارج زندگی می‌کند توصیه می‌شود</div><div class="path-title">حساب AdSense فرد مورد اعتماد (امارات / ترکیه / اروپا / آمریکا)</div></div><span class="path-badge">A</span></div>',
+      '      <p class="card-note">فرد مورد اعتماد (ساکن واقعی آن کشور) حساب AdSense را به نام خود، با آدرس، اطلاعات مالیاتی (W-9 / W-8BEN) و حساب بانکی محلی خودش باز می‌کند/نگه می‌دارد. همان شناسهٔ ناشر را در YouTube Studio → درآمد متصل کن. نام دریافت‌کنندهٔ AdSense باید با صاحب حساب بانکی یکی باشد.</p>',
       '      ' + checklist('pathA', DATA.payout.pathA),
-      '      <div class="flex between center wrap gap-8 mt-8"><span class="mono faint small">' + countDone('pathA', DATA.payout.pathA.length) + '/' + DATA.payout.pathA.length + ' done</span><button class="btn btn-sm ' + (p.chosenPath === 'A' ? 'btn-gold' : 'btn-outline-gold') + '" data-action="choose-path" data-path="A" type="button">' + (p.chosenPath === 'A' ? '✓ Path A chosen' : 'Choose Path A') + '</button></div>',
+      '      <div class="flex between center wrap gap-8 mt-8"><span class="mono faint small">' + fa(countDone('pathA', DATA.payout.pathA.length)) + '/' + fa(DATA.payout.pathA.length) + ' انجام‌شده</span><button class="btn btn-sm ' + (p.chosenPath === 'A' ? 'btn-gold' : 'btn-outline-gold') + '" data-action="choose-path" data-path="A" type="button">' + (p.chosenPath === 'A' ? '✓ مسیر A انتخاب شد' : 'انتخاب مسیر A') + '</button></div>',
       '    </div>',
       '    <div class="card path-card' + (p.chosenPath === 'B' ? ' selected' : '') + '">',
-      '      <div class="path-head"><div><div class="card-kicker">Path B · no trusted relative needed</div><div class="path-title">Vetted YouTube payout MCN / intermediary</div></div><span class="path-badge">B</span></div>',
-      '      <p class="card-note">A media company / MCN signs a written contract to represent the channel for monetisation — either linking its own AdSense or invoicing and paying out on a fixed schedule (commonly retaining 10–30%). You keep channel ownership and editorial control, stated explicitly in the contract.</p>',
+      '      <div class="path-head"><div><div class="card-kicker">مسیر B · بدون نیاز به خویشاوند مورد اعتماد</div><div class="path-title">MCN / واسطهٔ پرداخت یوتیوب بازرسی‌شده</div></div><span class="path-badge">B</span></div>',
+      '      <p class="card-note">یک شرکت رسانه‌ای / MCN با قرارداد مکتوب نمایندگی مانیتایزیشن کانال را می‌پذیرد — یا AdSense خودش را متصل می‌کند یا فاکتور می‌زند و طبق زمان‌بندی ثابت پرداخت می‌کند (معمولاً ۱۰–۳۰٪ را نگه می‌دارد). مالکیت کانال و کنترل تحریریه پیش خودت می‌ماند و باید صریحاً در قرارداد بیاید.</p>',
       '      ' + checklist('pathB', DATA.payout.pathB),
-      '      <div class="callout danger mt-8"><strong>Red flags — walk away:</strong><ul>' + DATA.payout.redFlags.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul></div>',
-      '      <div class="flex between center wrap gap-8 mt-8"><span class="mono faint small">' + countDone('pathB', DATA.payout.pathB.length) + '/' + DATA.payout.pathB.length + ' done</span><button class="btn btn-sm ' + (p.chosenPath === 'B' ? 'btn-gold' : 'btn-outline-gold') + '" data-action="choose-path" data-path="B" type="button">' + (p.chosenPath === 'B' ? '✓ Path B chosen' : 'Choose Path B') + '</button></div>',
+      '      <div class="callout danger mt-8"><strong>پرچم‌های قرمز — دور شو:</strong><ul>' + DATA.payout.redFlags.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul></div>',
+      '      <div class="flex between center wrap gap-8 mt-8"><span class="mono faint small">' + fa(countDone('pathB', DATA.payout.pathB.length)) + '/' + fa(DATA.payout.pathB.length) + ' انجام‌شده</span><button class="btn btn-sm ' + (p.chosenPath === 'B' ? 'btn-gold' : 'btn-outline-gold') + '" data-action="choose-path" data-path="B" type="button">' + (p.chosenPath === 'B' ? '✓ مسیر B انتخاب شد' : 'انتخاب مسیر B') + '</button></div>',
       '    </div>',
       '  </div>',
       '</section>',
 
       '<section class="section">',
-      '  <div class="section-head"><div><div class="eyebrow">MCN options · candidate shortlist</div><h2>Payout intermediaries to evaluate</h2><p class="sub">' + esc(DATA.payout.mcnNote) + '</p></div><div class="right"><button class="btn btn-sm btn-ghost" data-action="copy-command" data-cmd="mcn_due_diligence" type="button">' + ICON.copy + ' Copy due-diligence command</button></div></div>',
-      '  <div class="table-wrap"><table class="data"><thead><tr><th>Option</th><th>What to verify before signing</th><th>Decision</th><th>Notes</th></tr></thead><tbody>' + mcnRows + '</tbody></table></div>',
-      '  <p class="small faint mt-8">Compare against Path A: an MCN costs a revenue share (typically 10–30%) but removes the need for a trusted relative; Path A keeps fees at bank/exchange level but needs a genuinely trusted account holder and clear bookkeeping.</p>',
+      '  <div class="section-head"><div><div class="eyebrow">گزینه‌های MCN · فهرست کوتاه نامزدها</div><h2>واسطه‌های پرداخت برای ارزیابی</h2><p class="sub">' + esc(DATA.payout.mcnNote) + '</p></div><div class="right"><button class="btn btn-sm btn-ghost" data-action="copy-command" data-cmd="mcn_due_diligence" type="button">' + ICON.copy + ' کپی دستور due-diligence</button></div></div>',
+      '  <div class="table-wrap"><table class="data"><thead><tr><th>گزینه</th><th>پیش از امضا چه چیزی را بررسی کن</th><th>تصمیم</th><th>یادداشت</th></tr></thead><tbody>' + mcnRows + '</tbody></table></div>',
+      '  <p class="small faint mt-8">با مسیر A مقایسه کن: MCN سهمی از درآمد می‌گیرد (معمولاً ۱۰–۳۰٪) اما نیاز به خویشاوند مورد اعتماد را حذف می‌کند؛ مسیر A کارمزد را در سطح بانک/صرافی نگه می‌دارد اما به صاحب حساب واقعاً مورد اعتماد و دفترداری شفاف نیاز دارد.</p>',
       '</section>',
 
       '<section class="section">',
-      '  <div class="section-head"><div><div class="eyebrow">Do now — before eligibility</div><h2>Pre-eligibility checklist</h2></div><div class="right"><span class="chip chip-gold">' + preflightDone + '/' + DATA.payout.preflight.length + ' done</span></div></div>',
+      '  <div class="section-head"><div><div class="eyebrow">همین حالا — پیش از واجد شرایط شدن</div><h2>چک‌لیست پیش‌پرواز</h2></div><div class="right"><span class="chip chip-gold">' + fa(preflightDone) + '/' + fa(DATA.payout.preflight.length) + ' انجام‌شده</span></div></div>',
       '  <div class="card"><ul class="checklist">' + preflight + '</ul></div>',
       '</section>',
 
       '<section class="section">',
-      '  <div class="section-head"><div><div class="eyebrow">FX ledger</div><h2>Toman conversion log</h2><p class="sub">Record every conversion: date, USD amount, FX rate, fee → Toman received. Kept locally and in ' + STATE_FILE + '.</p></div></div>',
+      '  <div class="section-head"><div><div class="eyebrow">دفتر ارز</div><h2>گزارش تبدیل تومان</h2><p class="sub">هر تبدیل را ثبت کن: تاریخ، مبلغ دلار، نرخ ارز، کارمزد → تومان دریافتی. محلی و در ' + STATE_FILE + ' نگه داشته می‌شود.</p></div></div>',
       '  <div class="card">',
       '    <div class="ledger-form">',
-      '      <div class="field"><label for="lg-date">Date</label><input id="lg-date" type="date" value="' + new Date().toISOString().slice(0, 10) + '"></div>',
-      '      <div class="field"><label for="lg-usd">USD amount</label><input id="lg-usd" type="number" min="0" step="0.01" placeholder="100"></div>',
-      '      <div class="field"><label for="lg-rate">FX rate (Toman / USD)</label><input id="lg-rate" type="number" min="0" step="1" placeholder="e.g. 120000"></div>',
-      '      <div class="field"><label for="lg-fee">Fee (Toman)</label><input id="lg-fee" type="number" min="0" step="1" placeholder="0"></div>',
-      '      <button class="btn btn-gold" data-action="add-ledger" type="button">+ Add row</button>',
+      '      <div class="field"><label for="lg-date">تاریخ</label><input id="lg-date" type="date" value="' + new Date().toISOString().slice(0, 10) + '"></div>',
+      '      <div class="field"><label for="lg-usd">مبلغ دلار</label><input id="lg-usd" type="number" min="0" step="0.01" placeholder="100"></div>',
+      '      <div class="field"><label for="lg-rate">نرخ ارز (تومان / دلار)</label><input id="lg-rate" type="number" min="0" step="1" placeholder="مثلاً 120000"></div>',
+      '      <div class="field"><label for="lg-fee">کارمزد (تومان)</label><input id="lg-fee" type="number" min="0" step="1" placeholder="0"></div>',
+      '      <button class="btn btn-gold" data-action="add-ledger" type="button">+ افزودن ردیف</button>',
       '    </div>',
-      (p.ledger && p.ledger.length ? '<div class="table-wrap"><table class="data"><thead><tr><th>Date</th><th class="num">USD</th><th class="num">Rate</th><th class="num">Fee (T)</th><th class="num">Toman received</th><th></th></tr></thead><tbody>' + ledgerRows + '</tbody></table></div><div class="flex between mt-8"><span class="mono small muted">Total converted</span><span class="mono"><strong>' + Math.round(ledgerTotal).toLocaleString('en-US') + '</strong> Toman</span></div>' : '<p class="small faint">No conversions recorded yet.</p>'),
+      (p.ledger && p.ledger.length ? '<div class="table-wrap"><table class="data"><thead><tr><th>تاریخ</th><th class="num">دلار</th><th class="num">نرخ</th><th class="num">کارمزد (ت)</th><th class="num">تومان دریافتی</th><th></th></tr></thead><tbody>' + ledgerRows + '</tbody></table></div><div class="flex between mt-8"><span class="mono small muted">جمع تبدیل‌شده</span><span class="mono"><strong>' + num(Math.round(ledgerTotal)) + '</strong> تومان</span></div>' : '<p class="small faint">هنوز تبدیلی ثبت نشده است.</p>'),
       '  </div>',
       '</section>'
     ].join('\n');
   }
 
-  /* ------------------------------------------------------------------ VIEW: Asra Brain Sync */
+  /* ------------------------------------------------------------------ VIEW: همگام‌سازی آسرا */
   var QUICK_CMDS = [
-    { key: 'start_render', code: 'START_RENDER', name: 'Start Pilot #2 render', desc: 'Kick off the paused Byju’s render from its ready package (QA 15/15) without touching Pilot #1.' },
-    { key: 'qa_audit', code: 'QA31_AUDIT_ALL', name: 'Run QA-31 audit', desc: 'Audit every active episode against the 15-check gate; blockers trigger QA-31’s binding veto.' },
-    { key: 'x_promo', code: 'X_PROMO_UPDATE', name: 'Update X promo', desc: 'Refresh X promo posts + safe organic reply targets for scheduled episodes, within QA-31 anti-spam guardrails.' },
-    { key: 'notion_sync', code: 'SYNC_NOTION_HQ', name: 'Sync Notion HQ', desc: 'Push KPIs, episode statuses and QA results to Company HQ and the Notion databases.' },
-    { key: 'weekly_report', code: 'WEEKLY_GROWTH_REPORT', name: 'Weekly growth report', desc: 'What shipped, numbers vs targets, missed pillars and the next 3 moves for YouTube + X.' },
-    { key: 'idea_backlog', code: 'REFRESH_IDEA_BACKLOG', name: 'Refresh idea backlog', desc: 'Re-score the high-CTR backlog (≥ 5 open ideas, 50/50 trend + evergreen) and propose the next 3 slots.' },
-    { key: 'ab_review', code: 'AB_EXPERIMENT_REVIEW', name: '72h A/B review', desc: 'Review Pilot #01 thumbnail × title variants against CTR ≥ 6% and 30s retention ≥ 70%.' },
-    { key: 'directive', code: 'DUAL_PLATFORM_BRIEF', name: 'Brief all 32 agents', desc: 'Re-brief all 32 agents on the dual YouTube + X directive, idea backlog and engagement guardrails.' }
+    { key: 'start_render', code: 'START_RENDER', name: 'شروع رندر پایلوت #۲', desc: 'رندر متوقف‌شدهٔ Byju\'s را از پکیج آمادهٔ آن (QA ۱۵/۱۵) شروع کن، بدون دست زدن به پایلوت #۱.' },
+    { key: 'qa_audit', code: 'QA31_AUDIT_ALL', name: 'اجرای بازرسی QA-31', desc: 'همهٔ اپیزودهای فعال را با ۱۵ چک و روبریک ۱۰۰ امتیازی بسنج؛ مسدودکننده‌ها وتوی الزام‌آور QA-31 را فعال می‌کنند.' },
+    { key: 'x_promo', code: 'X_PROMO_UPDATE', name: 'به‌روزرسانی تبلیغ X', desc: 'پست‌های تبلیغ X + اهداف پاسخ ارگانیک ایمن را برای اپیزودهای زمان‌بندی‌شده تازه کن، در مرزهای ضد اسپم QA-31.' },
+    { key: 'notion_sync', code: 'SYNC_NOTION_HQ', name: 'همگام‌سازی Notion HQ', desc: 'KPIها، وضعیت اپیزودها و نتایج QA را به Company HQ و دیتابیس‌های Notion بفرست.' },
+    { key: 'weekly_report', code: 'WEEKLY_GROWTH_REPORT', name: 'گزارش رشد هفتگی', desc: 'چه چیزی منتشر شد، اعداد در برابر اهداف، ستون‌های جامانده و ۳ حرکت بعدی برای یوتیوب + X.' },
+    { key: 'idea_backlog', code: 'REFRESH_IDEA_BACKLOG', name: 'تازه‌سازی بانک ایده', desc: 'بانک CTR بالا را دوباره امتیاز بده (≥ ۵ ایدهٔ باز، ۵۰/۵۰ ترند + همیشه‌سبز) و ۳ اسلات بعدی را پیشنهاد بده.' },
+    { key: 'ab_review', code: 'AB_EXPERIMENT_REVIEW', name: 'بازبینی A/B ۷۲ساعته', desc: 'نسخه‌های تامبنیل × تیتر پایلوت #۱ را با CTR ≥ ۶٪ و نگهداشت ۳۰ثانیه ≥ ۷۰٪ بسنج.' },
+    { key: 'directive', code: 'DUAL_PLATFORM_BRIEF', name: 'ابلاغ به همهٔ ۳۲ ایجنت', desc: 'همهٔ ۳۲ ایجنت را با فرمان دوپلتفرمی یوتیوب + X، بانک ایده و مرزهای تعامل دوباره توجیه کن.' }
   ];
+
+  function liveBridgeCard() {
+    var d = LIVE.data || {};
+    var meta = d.meta || {};
+    var srcLabel = LIVE.source === 'network' ? 'دریافت زنده از گیت‌هاب' : (LIVE.error ? 'آفلاین — نسخهٔ داخلی data.js' : 'نسخهٔ همراه data.js (پیش از دریافت)');
+    return [
+      '<div class="card">',
+      '  <div class="card-kicker">پل دادهٔ زنده · data/live-state.json</div>',
+      '  <div class="flex between center wrap gap-8"><div class="card-title">' + ICON.refresh + ' خوراک وضعیت زنده</div><span class="chip ' + (LIVE.source === 'network' ? 'chip-green' : 'chip-gold') + '">' + esc(srcLabel) + '</span></div>',
+      '  <p class="card-note mt-8">اپ در هر بار باز شدن، <span class="mono">./data/live-state.json</span> را از گیت‌هاب می‌خواند و KPIها، وضعیت اپیزودها، معماری ۲۰۲۶، اتوماسیون‌ها و لاگ‌ها را تازه می‌کند. اگر آفلاین باشد به نسخهٔ همراه <span class="mono">data.js</span> برمی‌گردد.</p>',
+      '  <div class="stat-row mt-12">',
+      '    <div class="stat"><span class="sv">' + esc(fa((d.generated_at || '—').slice(0, 16).replace('T', ' '))) + '</span><span class="sl">ساختهٔ live-state</span></div>',
+      '    <div class="stat"><span class="sv">' + esc(shortTime(LIVE.fetchedAt)) + '</span><span class="sl">آخرین دریافت</span></div>',
+      '    <div class="stat"><span class="sv">' + fa((d.episodes || []).length) + '</span><span class="sl">اپیزود زنده</span></div>',
+      '    <div class="stat"><span class="sv">' + fa((d.logs || []).length) + '</span><span class="sl">رویداد زنده</span></div>',
+      '  </div>',
+      '  <div class="btn-row mt-12">',
+      '    <button class="btn btn-sm btn-outline-gold" data-action="refresh-live" type="button">' + ICON.refresh + ' بازخوانی دادهٔ زنده</button>',
+      '    <a class="btn btn-sm btn-ghost" href="' + esc(DATA.brand.webRepoUrl || '#') + '/blob/main/public/data/live-state.json" target="_blank" rel="noopener">' + ICON.notion + ' مشاهده/ویرایش live-state.json در گیت‌هاب</a>',
+      '  </div>',
+      '  <p class="small faint mt-8">برای به‌روزرسانی از طرف آسرا: کافی است <span class="mono">public/data/live-state.json</span> در مخزن <span class="mono">YUSUF1400/ascent-and-ashes-web</span> ویرایش و commit شود؛ GitHub Actions خودکار دیپلوی می‌کند و اپ در بار بعدی همان را نشان می‌دهد.</p>',
+      '</div>'
+    ].join('\n');
+  }
 
   function renderSync() {
     var cmds = QUICK_CMDS.map(function (c) {
       var preview = quickCommand(c.key).split('\n').slice(2, 5).join('\n');
       return [
         '<div class="cmd-card">',
-        '  <div class="cmd-top"><span class="cmd-code">' + c.code + '</span><button class="btn btn-xs btn-gold" data-action="copy-command" data-cmd="' + c.key + '" type="button">' + ICON.copy + ' Copy command</button></div>',
+        '  <div class="cmd-top"><span class="cmd-code">' + c.code + '</span><button class="btn btn-xs btn-gold" data-action="copy-command" data-cmd="' + c.key + '" type="button">' + ICON.copy + ' کپی دستور</button></div>',
         '  <div class="cmd-name">' + esc(c.name) + '</div>',
         '  <div class="cmd-desc">' + esc(c.desc) + '</div>',
         '  <div class="cmd-preview">' + esc(preview) + '…</div>',
@@ -1427,11 +1823,9 @@
       ].join('');
     }).join('');
 
-    var stateSize = 0;
-    try { stateSize = new Blob([JSON.stringify(state)]).size; } catch (e) { stateSize = JSON.stringify(state).length; }
     var logRows = (state.sync.log || []).map(function (l) {
-      return '<div class="sync-log-row"><span class="t">' + shortTime(l.at) + '</span><span class="k">' + esc(l.kind) + '</span><span class="v">' + esc(l.label) + '</span></div>';
-    }).join('') || '<p class="small faint">No sync activity yet. Copying a command or exporting state will be logged here.</p>';
+      return '<div class="sync-log-row"><span class="t">' + esc(shortTime(l.at)) + '</span><span class="k">' + esc(l.kind) + '</span><span class="v">' + esc(l.label) + '</span></div>';
+    }).join('') || '<p class="small faint">هنوز فعالیت همگام‌سازی نداری. کپی کردن دستور یا خروجی وضعیت اینجا ثبت می‌شود.</p>';
 
     var importPreview = '';
     if (ui.pendingImport) {
@@ -1439,71 +1833,76 @@
       var meta = ui.pendingImport.meta;
       importPreview = [
         '<div class="callout good mt-12">',
-        '  <strong>Ready to import:</strong> ' + esc(meta.name || 'file') + ' · saved ' + esc(shortTime(inc.savedAt)) + '<br>',
-        '  ' + inc.episodes.length + ' episodes · ' + num(inc.kpis.subscribers) + ' subs · ' + num(inc.kpis.watchHours) + ' watch hours · week ' + (inc.ui && inc.ui.roadmapWeek ? inc.ui.roadmapWeek : 1) + ' · path ' + esc(inc.payout.chosenPath || 'undecided'),
-        '  <div class="btn-row mt-8"><button class="btn btn-sm btn-gold" data-action="apply-import" type="button">Apply import (replace local state)</button><button class="btn btn-sm btn-ghost" data-action="cancel-import" type="button">Cancel</button></div>',
+        '  <strong>آمادهٔ ورود:</strong> ' + esc(meta.name || 'فایل') + ' · ذخیرهٔ ' + esc(shortTime(inc.savedAt)) + '<br>',
+        '  ' + fa(inc.episodes.length) + ' اپیزود · ' + num(inc.kpis.subscribers) + ' سابسکرایبر · ' + num(inc.kpis.watchHours) + ' ساعت تماشا · هفتهٔ ' + fa((inc.ui && inc.ui.roadmapWeek) ? inc.ui.roadmapWeek : 1) + ' · مسیر ' + esc(inc.payout.chosenPath || 'تعیین‌نشده'),
+        '  <div class="btn-row mt-8"><button class="btn btn-sm btn-gold" data-action="apply-import" type="button">اعمال ورود (جایگزینی وضعیت محلی)</button><button class="btn btn-sm btn-ghost" data-action="cancel-import" type="button">انصراف</button></div>',
         '</div>'
       ].join('');
     }
 
     return [
       '<div class="page-head">',
-      '  <div><div class="eyebrow">Brain connection · sync bridge</div><h1>Asra Brain Sync</h1>',
-      '  <p class="lede">Two honest lanes connect this standalone PWA with Asra in Pickle chat: clipboard commands and a JSON state file. No fake API calls, no silent backend tricks.</p></div>',
-      '  <div class="page-actions"><button class="btn btn-sm btn-gold" data-action="export-state" type="button">' + ICON.download + ' Export ' + STATE_FILE + '</button><button class="btn btn-sm btn-ghost" data-action="pick-import" type="button">' + ICON.upload + ' Import state</button></div>',
+      '  <div><div class="eyebrow">پل اتصال مغز · همگام‌سازی</div><h1>همگام‌سازی آسرا</h1>',
+      '  <p class="lede">دو مسیر صادقانه این PWA مستقل را به آسرا در چت Pickle وصل می‌کند: دستورهای کلیپ‌بورد و فایل وضعیت JSON — به‌علاوهٔ خوراک زندهٔ <span class="mono">data/live-state.json</span> که اپ در هر بار باز شدن از گیت‌هاب می‌خواند.</p></div>',
+      '  <div class="page-actions"><button class="btn btn-sm btn-gold" data-action="export-state" type="button">' + ICON.download + ' خروجی ' + STATE_FILE + '</button><button class="btn btn-sm btn-ghost" data-action="pick-import" type="button">' + ICON.upload + ' ورود وضعیت</button></div>',
       '</div>',
 
       '<div class="callout">',
-      '  <strong>How this bridge works — read once.</strong> This site is a static PWA, so it cannot call Pickle’s internal backend APIs directly. ',
-      '  <strong>Lane 1 · Copy command for Asra:</strong> every “Copy … command” button copies a clean, structured command to your clipboard — paste it straight into Pickle chat so Asra executes it with full context. ',
-      '  <strong>Lane 2 · State sync:</strong> export <span class="mono">' + STATE_FILE + '</span> from here and hand it to Asra, or import the updated snapshot Asra gives you — local edits stay in this browser until you export them. ',
-      '  <strong>Live direct execution</strong> (running agents, rendering videos, uploading, writing to Notion) runs inside the <strong>Pickle Mini-App “Ascent &amp; Ashes HQ”</strong>, which is connected to the workspace backend. This app is your planning, tracking and sync cockpit.',
-      '  <div class="btn-row mt-12"><button class="btn btn-sm btn-outline-gold" data-action="copy-state-brief" type="button">' + ICON.copy + ' Copy State Brief for Asra</button><button class="btn btn-sm btn-ghost" data-action="copy-json" type="button">' + ICON.copy + ' Copy state JSON</button></div>',
+      '  <strong>این پل چطور کار می‌کند — یک بار بخوان.</strong> این سایت یک PWA استاتیک است، پس نمی‌تواند مستقیم APIهای داخلی Pickle را صدا بزند. ',
+      '  <strong>مسیر ۱ · کپی دستور برای آسرا:</strong> هر دکمهٔ «کپی دستور…» یک دستور ساخت‌یافته و تمیز در کلیپ‌بورد می‌گذارد — همان را در چت Pickle بچسبان تا آسرا با تمام زمینه اجرایش کند. ',
+      '  <strong>مسیر ۲ · همگام‌سازی وضعیت:</strong> <span class="mono">' + STATE_FILE + '</span> را از اینجا خروجی بگیر و به آسرا بده، یا عکس لحظه‌ای به‌روزشده‌ای را که آسرا می‌دهد وارد کن — ویرایش‌های محلی تا وقتی خروجی نگیری در همین مرورگر می‌مانند. ',
+      '  <strong>مسیر ۳ · خوراک زنده:</strong> <span class="mono">data/live-state.json</span> در گیت‌هاب؛ اپ در هر بار باز شدن همان را می‌خواند و KPIها، وضعیت اپیزودها، معماری ۲۰۲۶ و لاگ‌ها را زنده نشان می‌دهد. ',
+      '  <strong>اجرای مستقیم زنده</strong> (اجرای ایجنت‌ها، رندر ویدیو، آپلود، نوشتن در Notion) داخل <strong>مینی‌اپ Pickle «استودیو Ascent &amp; Ashes»</strong> انجام می‌شود که به بک‌اند ورک‌اسپیس وصل است. این اپ کابین برنامه‌ریزی، پیگیری و همگام‌سازی توست.',
+      '  <div class="btn-row mt-12"><button class="btn btn-sm btn-outline-gold" data-action="copy-state-brief" type="button">' + ICON.copy + ' کپی خلاصهٔ وضعیت برای آسرا</button><button class="btn btn-sm btn-ghost" data-action="copy-json" type="button">' + ICON.copy + ' کپی JSON وضعیت</button></div>',
       '</div>',
 
       '<section class="section">',
-      '  <div class="section-head"><div><div class="eyebrow">Lane 1 · clipboard commands</div><h2>One-click commands for Asra</h2><p class="sub">Each button copies a structured ASRA COMMAND block. Paste it into Pickle chat; every command carries the current state stamp and episode context.</p></div></div>',
+      '  ' + liveBridgeCard(),
+      '</section>',
+
+      '<section class="section">',
+      '  <div class="section-head"><div><div class="eyebrow">مسیر ۱ · دستورهای کلیپ‌بورد</div><h2>دستورهای یک‌کلیکی برای آسرا</h2><p class="sub">هر دکمه یک بلوک ASRA COMMAND ساخت‌یافته کپی می‌کند. در چت Pickle بچسبان؛ هر دستور مهر وضعیت فعلی و زمینهٔ اپیزود را همراه دارد.</p></div></div>',
       '  <div class="cmd-grid">' + cmds + '</div>',
       '</section>',
 
       '<section class="section">',
-      '  <div class="section-head"><div><div class="eyebrow">Lane 2 · state file</div><h2>State Sync — ' + STATE_FILE + '</h2><p class="sub">Export your local edits for Asra, or import a fresh snapshot from Asra. Import replaces this browser’s local state (everything in the file is validated before it is applied).</p></div></div>',
+      '  <div class="section-head"><div><div class="eyebrow">مسیر ۲ · فایل وضعیت</div><h2>همگام‌سازی وضعیت — ' + STATE_FILE + '</h2><p class="sub">ویرایش‌های محلی را برای آسرا خروجی بگیر، یا عکس لحظه‌ای تازه را از آسرا وارد کن. ورود، وضعیت محلی همین مرورگر را جایگزین می‌کند (همهٔ فایل پیش از اعمال اعتبارسنجی می‌شود).</p></div></div>',
       '  <div class="sync-cols">',
       '    <div class="card">',
-      '      <div class="card-kicker">Export · web app → Asra</div>',
-      '      <div class="card-title">' + ICON.download + ' Download state snapshot</div>',
-      '      <p class="card-note mt-8">Writes <span class="mono">' + STATE_FILE + '</span> with KPIs, episodes, stages, QA gates, 13-week roadmap, agent statuses and payout tracker. Send the file to Asra in Pickle chat, or paste the State Brief.</p>',
-      '      <div class="btn-row mt-12"><button class="btn btn-gold" data-action="export-state" type="button">' + ICON.download + ' Export ' + STATE_FILE + '</button><button class="btn btn-outline-gold" data-action="copy-json" type="button">' + ICON.copy + ' Copy JSON</button><button class="btn btn-ghost" data-action="copy-state-brief" type="button">' + ICON.copy + ' Copy State Brief</button></div>',
+      '      <div class="card-kicker">خروجی · وب‌اپ → آسرا</div>',
+      '      <div class="card-title">' + ICON.download + ' دانلود عکس لحظه‌ای وضعیت</div>',
+      '      <p class="card-note mt-8"><span class="mono">' + STATE_FILE + '</span> را با KPIها، اپیزودها، مراحل، دروازه‌های QA، نقشه ۱۳ هفته، وضعیت ایجنت‌ها و ردیاب پرداخت می‌نویسد. فایل را در چت Pickle برای آسرا بفرست یا خلاصهٔ وضعیت را بچسبان.</p>',
+      '      <div class="btn-row mt-12"><button class="btn btn-gold" data-action="export-state" type="button">' + ICON.download + ' خروجی ' + STATE_FILE + '</button><button class="btn btn-outline-gold" data-action="copy-json" type="button">' + ICON.copy + ' کپی JSON</button><button class="btn btn-ghost" data-action="copy-state-brief" type="button">' + ICON.copy + ' کپی خلاصهٔ وضعیت</button></div>',
       '      <hr class="hr">',
       '      <div class="stat-row">',
-      '        <div class="stat"><span class="sv">' + state.episodes.length + '</span><span class="sl">Episodes</span></div>',
-      '        <div class="stat"><span class="sv">' + (JSON.stringify(state).length / 1024).toFixed(1) + ' KB</span><span class="sl">State size</span></div>',
-      '        <div class="stat"><span class="sv">' + (state.sync.lastExportAt ? shortTime(state.sync.lastExportAt) : '—') + '</span><span class="sl">Last export</span></div>',
-      '        <div class="stat"><span class="sv">' + (state.sync.lastImportAt ? shortTime(state.sync.lastImportAt) : '—') + '</span><span class="sl">Last import</span></div>',
+      '        <div class="stat"><span class="sv">' + fa(state.episodes.length) + '</span><span class="sl">اپیزود</span></div>',
+      '        <div class="stat"><span class="sv">' + fa((JSON.stringify(state).length / 1024).toFixed(1)) + ' کیلوبایت</span><span class="sl">حجم وضعیت</span></div>',
+      '        <div class="stat"><span class="sv">' + (state.sync.lastExportAt ? esc(shortTime(state.sync.lastExportAt)) : '—') + '</span><span class="sl">آخرین خروجی</span></div>',
+      '        <div class="stat"><span class="sv">' + (state.sync.lastImportAt ? esc(shortTime(state.sync.lastImportAt)) : '—') + '</span><span class="sl">آخرین ورود</span></div>',
       '      </div>',
       '    </div>',
       '    <div class="card">',
-      '      <div class="card-kicker">Import · Asra → web app</div>',
-      '      <div class="card-title">' + ICON.upload + ' Import state snapshot</div>',
-      '      <p class="card-note mt-8">Drop the <span class="mono">' + STATE_FILE + '</span> that Asra updated (or any earlier export). You will see a summary and confirm before anything is replaced.</p>',
-      '      <label class="dropzone mt-12" for="import-file" id="dropzone"><strong>Choose ' + STATE_FILE + '</strong> or drop it here<br><span class="mono small">.json · validated before apply</span><input id="import-file" type="file" accept="application/json,.json" hidden data-change="import-file"></label>',
+      '      <div class="card-kicker">ورود · آسرا → وب‌اپ</div>',
+      '      <div class="card-title">' + ICON.upload + ' ورود عکس لحظه‌ای وضعیت</div>',
+      '      <p class="card-note mt-8"><span class="mono">' + STATE_FILE + '</span> به‌روزشده توسط آسرا (یا هر خروجی قبلی) را رها کن. خلاصه‌ای می‌بینی و پیش از جایگزینی تأیید می‌کنی.</p>',
+      '      <label class="dropzone mt-12" for="import-file" id="dropzone"><strong>' + STATE_FILE + ' را انتخاب کن</strong> یا اینجا رها کن<br><span class="mono small">.json · پیش از اعمال اعتبارسنجی می‌شود</span><input id="import-file" type="file" accept="application/json,.json" hidden data-change="import-file"></label>',
       importPreview,
       '      <hr class="hr">',
-      '      <div class="flex between center wrap gap-8"><span class="small muted">Reset this device to the seeded 29 Dec 2026 state (cannot be undone once confirmed).</span><button class="btn btn-sm ' + (ui.pendingConfirm === 'reset-state' ? 'btn-ember' : 'btn-danger') + '" data-action="reset-state" type="button">' + (ui.pendingConfirm === 'reset-state' ? 'Click again to confirm reset' : 'Reset to defaults') + '</button></div>',
+      '      <div class="flex between center wrap gap-8"><span class="small muted">این دستگاه را به وضعیت بذر ۲۹ دسامبر ۲۰۲۶ برگردان (پس از تأیید برگشت‌ناپذیر است).</span><button class="btn btn-sm ' + (ui.pendingConfirm === 'reset-state' ? 'btn-ember' : 'btn-danger') + '" data-action="reset-state" type="button">' + (ui.pendingConfirm === 'reset-state' ? 'برای تأیید بازنشانی دوباره کلیک کن' : 'بازنشانی به پیش‌فرض‌ها') + '</button></div>',
       '    </div>',
       '  </div>',
       '</section>',
 
       '<section class="section">',
-      '  <div class="section-head"><div><div class="eyebrow">Activity</div><h2>Sync log</h2></div><div class="right"><button class="btn btn-xs btn-ghost" data-action="clear-sync-log" type="button">Clear log</button></div></div>',
+      '  <div class="section-head"><div><div class="eyebrow">فعالیت</div><h2>لاگ همگام‌سازی</h2></div><div class="right"><button class="btn btn-xs btn-ghost" data-action="clear-sync-log" type="button">پاک کردن لاگ</button></div></div>',
       '  <div class="card"><div class="sync-log" id="sync-log">' + logRows + '</div></div>',
       '</section>',
 
       '<section class="section">',
       '  <div class="grid grid-3">',
-      '    <div class="card"><div class="card-kicker">Step 1</div><div class="card-title">Work here</div><p class="card-note mt-8">Update KPIs, tick episode stages, gate QA-31, log your week and payout progress. Everything saves instantly to this device (localStorage) and works offline.</p></div>',
-      '    <div class="card"><div class="card-kicker">Step 2</div><div class="card-title">Send to Asra</div><p class="card-note mt-8">Export <span class="mono">' + STATE_FILE + '</span> or copy a command / the State Brief and paste it into Pickle chat. Asra reads it and executes in the workspace.</p></div>',
-      '    <div class="card"><div class="card-kicker">Step 3</div><div class="card-title">Bring updates back</div><p class="card-note mt-8">Import the snapshot Asra returns to see new episode stages, QA verdicts and KPIs here — or watch them live in the Pickle Mini-App “Ascent &amp; Ashes HQ”.</p></div>',
+      '    <div class="card"><div class="card-kicker">قدم ۱</div><div class="card-title">اینجا کار کن</div><p class="card-note mt-8">KPIها را به‌روز کن، مراحل اپیزود را تیک بزن، QA-31 را دروازه‌گذاری کن، هفته و پیشرفت پرداخت را ثبت کن. همه‌چیز فوری روی همین دستگاه (localStorage) ذخیره می‌شود و آفلاین کار می‌کند.</p></div>',
+      '    <div class="card"><div class="card-kicker">قدم ۲</div><div class="card-title">برای آسرا بفرست</div><p class="card-note mt-8"><span class="mono">' + STATE_FILE + '</span> را خروجی بگیر یا یک دستور / خلاصهٔ وضعیت را کپی کن و در چت Pickle بچسبان. آسرا می‌خواند و در ورک‌اسپیس اجرا می‌کند.</p></div>',
+      '    <div class="card"><div class="card-kicker">قدم ۳</div><div class="card-title">به‌روزرسانی‌ها را برگردان</div><p class="card-note mt-8">عکس لحظه‌ای برگشتی آسرا را وارد کن تا مراحل جدید اپیزود، احکام QA و KPIها را اینجا ببینی — یا زنده در مینی‌اپ Pickle «استودیو Ascent &amp; Ashes» تماشا کن.</p></div>',
       '  </div>',
       '</section>'
     ].join('\n');
@@ -1513,7 +1912,7 @@
   function exportPayload() {
     var payload = clone(state);
     payload.savedAt = nowIso();
-    payload.exportMeta = { app: 'ascent-and-ashes-web', schema: 1, exportedAt: nowIso(), source: 'Standalone PWA · Asra Brain Sync' };
+    payload.exportMeta = { app: 'ascent-and-ashes-web', schema: 2, exportedAt: nowIso(), source: 'PWA پایهٔ مستقل · همگام‌سازی آسرا' };
     return payload;
   }
   function exportState() {
@@ -1526,22 +1925,22 @@
       a.href = url; a.download = STATE_FILE;
       document.body.appendChild(a); a.click();
       setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 400);
-    } catch (e) { toast('Download failed: ' + e.message, true); }
+    } catch (e) { toast('دانلود ناموفق: ' + e.message, true); }
     state.sync.lastExportAt = nowIso();
-    logSync('export', STATE_FILE + ' downloaded (' + (text.length / 1024).toFixed(1) + ' KB)');
+    logSync('export', STATE_FILE + ' دانلود شد (' + fa((text.length / 1024).toFixed(1)) + ' کیلوبایت)');
     save();
-    toast('Exported ' + STATE_FILE);
+    toast('خروجی گرفته شد: ' + STATE_FILE);
     render();
   }
   function handleImportFile(file) {
     if (!file) return;
-    if (file.size > 2 * 1024 * 1024) { toast('File too large (max 2 MB)', true); return; }
+    if (file.size > 2 * 1024 * 1024) { toast('فایل خیلی بزرگ است (حداکثر ۲ مگابایت)', true); return; }
     var reader = new FileReader();
     reader.onload = function () {
       try {
         var raw = JSON.parse(String(reader.result));
         if (!raw || typeof raw !== 'object' || !raw.kpis || !Array.isArray(raw.episodes) || !raw.payout) {
-          toast('Not a valid ascent-ashes-state.json snapshot', true);
+          toast('فایل معتبر ascent-ashes-state.json نیست', true);
           return;
         }
         var base = defaultState();
@@ -1553,23 +1952,23 @@
           STAGES.forEach(function (s) { if (typeof ep.stages[s.id] !== 'boolean') ep.stages[s.id] = false; });
         });
         ui.pendingImport = { state: merged, meta: { name: file.name, size: file.size } };
-        toast('Snapshot loaded — review and apply');
+        toast('عکس لحظه‌ای بارگذاری شد — بازبینی و اعمال کن');
         render();
       } catch (e) {
-        toast('Could not parse JSON: ' + e.message, true);
+        toast('تجزیهٔ JSON ممکن نشد: ' + e.message, true);
       }
     };
-    reader.onerror = function () { toast('Could not read file', true); };
+    reader.onerror = function () { toast('خواندن فایل ممکن نشد', true); };
     reader.readAsText(file);
   }
   function applyImport() {
     if (!ui.pendingImport) return;
     state = ui.pendingImport.state;
     state.sync.lastImportAt = nowIso();
-    logSync('import', (ui.pendingImport.meta.name || STATE_FILE) + ' applied · ' + state.episodes.length + ' episodes');
+    logSync('import', (ui.pendingImport.meta.name || STATE_FILE) + ' اعمال شد · ' + fa(state.episodes.length) + ' اپیزود');
     ui.pendingImport = null;
     save();
-    toast('State imported from ' + STATE_FILE);
+    toast('وضعیت از ' + STATE_FILE + ' وارد شد');
     render();
   }
 
@@ -1578,12 +1977,14 @@
     var epId, ep;
     switch (action) {
       case 'goto': goto(el.dataset.route); break;
+      case 'refresh-live': refreshLive(true); break;
       case 'toggle-kpi-edit': ui.kpiEdit = !ui.kpiEdit; render(); break;
       case 'agent-dept': ui.agentDept = el.dataset.dept; render(); break;
+      case 'agent-tier': ui.agentTier = el.dataset.tier; render(); break;
       case 'filter-dept': ui.agentDept = (ui.agentDept === el.dataset.dept ? 'all' : el.dataset.dept); render(); setTimeout(function () { var d = document.getElementById('directory'); if (d) d.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 30); break;
       case 'toggle-leads': ui.agentLeadsOnly = !ui.agentLeadsOnly; render(); break;
       case 'toggle-veto': ui.agentVetoOnly = !ui.agentVetoOnly; render(); break;
-      case 'reset-agent-filters': ui.agentDept = 'all'; ui.agentSearch = ''; ui.agentLeadsOnly = false; ui.agentVetoOnly = false; render(); break;
+      case 'reset-agent-filters': ui.agentDept = 'all'; ui.agentTier = 'all'; ui.agentSearch = ''; ui.agentLeadsOnly = false; ui.agentVetoOnly = false; render(); break;
       case 'cycle-agent': {
         var cur = agentStatus(el.dataset.agent);
         var nxt = cur === 'active' ? 'focus' : cur === 'focus' ? 'standby' : 'active';
@@ -1608,22 +2009,18 @@
         copyText(cmd).then(function (ok) {
           if (ok) {
             state.sync.lastCommandAt = nowIso();
-            logSync('command', label + ' copied to clipboard');
+            logSync('command', label + ' در کلیپ‌بورد کپی شد');
             save();
-            toast('Command copied — paste it into Pickle chat for Asra');
-            var logEl = document.getElementById('sync-log');
-            if (logEl) {
-              var rows = state.sync.log.map(function (l) { return '<div class="sync-log-row"><span class="t">' + shortTime(l.at) + '</span><span class="k">' + esc(l.kind) + '</span><span class="v">' + esc(l.label) + '</span></div>'; }).join('');
-              logEl.innerHTML = rows;
-            }
+            toast('دستور کپی شد — آن را در چت Pickle برای آسرا بچسبان');
+            refreshLog();
           } else {
-            toast('Clipboard blocked by the browser — use Copy State JSON in the sync tab', true);
+            toast('کلیپ‌بورد توسط مرورگر مسدود شد — از «کپی JSON وضعیت» در تب همگام‌سازی استفاده کن', true);
           }
         });
         break;
       }
-      case 'copy-state-brief': copyText(stateBrief()).then(function (ok) { toast(ok ? 'State Brief copied — paste it into Pickle chat' : 'Clipboard blocked', !ok); if (ok) { logSync('brief', 'State Brief copied'); save(); refreshLog(); } }); break;
-      case 'copy-json': copyText(JSON.stringify(exportPayload(), null, 2)).then(function (ok) { toast(ok ? 'State JSON copied' : 'Clipboard blocked', !ok); if (ok) { logSync('json', 'State JSON copied'); save(); refreshLog(); } }); break;
+      case 'copy-state-brief': copyText(stateBrief()).then(function (ok) { toast(ok ? 'خلاصهٔ وضعیت کپی شد — در چت Pickle بچسبان' : 'کلیپ‌بورد مسدود شد', !ok); if (ok) { logSync('brief', 'خلاصهٔ وضعیت کپی شد'); save(); refreshLog(); } }); break;
+      case 'copy-json': copyText(JSON.stringify(exportPayload(), null, 2)).then(function (ok) { toast(ok ? 'JSON وضعیت کپی شد' : 'کلیپ‌بورد مسدود شد', !ok); if (ok) { logSync('json', 'JSON وضعیت کپی شد'); save(); refreshLog(); } }); break;
       case 'export-state': exportState(); break;
       case 'pick-import': { var fi = document.getElementById('import-file'); if (fi) fi.click(); break; }
       case 'apply-import': applyImport(); break;
@@ -1637,7 +2034,7 @@
           ui.pendingConfirm = null;
           state = defaultState();
           save();
-          toast('State reset to the seeded snapshot');
+          toast('وضعیت به عکس لحظه‌ای بذر برگشت');
           render();
         }
         break;
@@ -1664,8 +2061,8 @@
         commit();
         break;
       }
-      case 'qa-mark-all': ep = getEp(el.dataset.ep); if (!ep) return; DATA.checks.forEach(function (c) { ep.qa[c.id] = true; }); toast(ep.code + ' QA gate set to 15/15'); commit(); break;
-      case 'qa-reset': ep = getEp(el.dataset.ep); if (!ep) return; DATA.checks.forEach(function (c) { ep.qa[c.id] = false; }); toast(ep.code + ' QA gate reset'); commit(); break;
+      case 'qa-mark-all': ep = getEp(el.dataset.ep); if (!ep) return; DATA.checks.forEach(function (c) { ep.qa[c.id] = true; }); toast(ep.code + ' — دروازهٔ QA روی ۱۵/۱۵ تنظیم شد'); commit(); break;
+      case 'qa-reset': ep = getEp(el.dataset.ep); if (!ep) return; DATA.checks.forEach(function (c) { ep.qa[c.id] = false; }); toast(ep.code + ' — دروازهٔ QA بازنشانی شد'); commit(); break;
       case 'set-week': state.ui.roadmapWeek = parseInt(el.dataset.week, 10); save(); render(); break;
       case 'toggle-pillar': {
         var wk = weekData(parseInt(el.dataset.week, 10));
@@ -1693,11 +2090,11 @@
         var usd = parseFloat((document.getElementById('lg-usd') || {}).value);
         var rate = parseFloat((document.getElementById('lg-rate') || {}).value);
         var fee = parseFloat((document.getElementById('lg-fee') || {}).value) || 0;
-        if (!date || !(usd > 0) || !(rate > 0)) { toast('Enter a date, USD amount and FX rate', true); break; }
+        if (!date || !(usd > 0) || !(rate > 0)) { toast('تاریخ، مبلغ دلار و نرخ ارز را وارد کن', true); break; }
         if (!Array.isArray(state.payout.ledger)) state.payout.ledger = [];
         state.payout.ledger.push({ date: date, usd: usd, rate: rate, fee: fee });
         commit();
-        toast('Conversion logged');
+        toast('تبدیل ثبت شد');
         break;
       }
       case 'del-ledger': {
@@ -1713,8 +2110,8 @@
   function refreshLog() {
     var logEl = document.getElementById('sync-log');
     if (!logEl) return;
-    var rows = state.sync.log.map(function (l) { return '<div class="sync-log-row"><span class="t">' + shortTime(l.at) + '</span><span class="k">' + esc(l.kind) + '</span><span class="v">' + esc(l.label) + '</span></div>'; }).join('');
-    logEl.innerHTML = rows || '<p class="small faint">No sync activity yet. Copying a command or exporting state will be logged here.</p>';
+    var rows = state.sync.log.map(function (l) { return '<div class="sync-log-row"><span class="t">' + esc(shortTime(l.at)) + '</span><span class="k">' + esc(l.kind) + '</span><span class="v">' + esc(l.label) + '</span></div>'; }).join('');
+    logEl.innerHTML = rows || '<p class="small faint">هنوز فعالیت همگام‌سازی نداری. کپی کردن دستور یا خروجی وضعیت اینجا ثبت می‌شود.</p>';
   }
 
   document.addEventListener('click', function (e) {
@@ -1759,7 +2156,7 @@
       ui.agentSearch = el.value;
       updateAgentResults();
       var cnt = document.getElementById('agent-count');
-      if (cnt) cnt.textContent = 'SHOWING ' + DATA.agents.filter(agentMatches).length + ' OF ' + DATA.agents.length + ' AGENTS';
+      if (cnt) cnt.textContent = 'نمایش ' + fa(DATA.agents.filter(agentMatches).length) + ' از ' + fa(DATA.agents.length) + ' ایجنت';
     }
   });
 
@@ -1807,8 +2204,8 @@
     var el = document.getElementById('clock-text');
     if (!el) return;
     try {
-      el.textContent = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Tehran' });
-    } catch (e) { el.textContent = new Date().toTimeString().slice(0, 5); }
+      el.textContent = new Intl.DateTimeFormat('fa-IR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Tehran' }).format(new Date());
+    } catch (e) { el.textContent = fa(new Date().toTimeString().slice(0, 5)); }
   }
   setInterval(function () { if (ui.route === 'overview') tickCountdowns(); }, 1000);
   setInterval(tickClock, 20000);
@@ -1828,7 +2225,7 @@
     deferredPrompt = null;
     var btn = document.getElementById('install-btn');
     if (btn) btn.hidden = true;
-    toast('Ascent & Ashes Studio installed');
+    toast('استودیو Ascent & Ashes نصب شد');
   });
   function updateOnlineBar() {
     var bar = document.getElementById('offline-bar');
@@ -1855,7 +2252,7 @@
           }).catch(function () {});
         } else {
           var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-          toast(ios ? 'On iPhone/iPad: Share → Add to Home Screen' : 'Use your browser menu → Install app / Add to Home screen', false);
+          toast(ios ? 'در iPhone/iPad: Share → Add to Home Screen' : 'از منوی مرورگر → «نصب اپ» یا «افزودن به صفحهٔ اصلی» استفاده کن', false);
         }
       });
     }
@@ -1867,7 +2264,7 @@
     agents: renderAgents,
     pipeline: renderPipeline,
     roadmap: renderRoadmap,
-    qa: renderQA,
+    rules: renderRules,
     monetization: renderMonetization,
     sync: renderSync
   };
@@ -1883,11 +2280,16 @@
     tickClock();
     updateOnlineBar();
     initPWA();
+    // offline fallback first: bundled live snapshot inside data.js
+    if (DATA.liveFallback) applyLivePayload(DATA.liveFallback, 'fallback');
+    updateSourcePill();
     ui.route = parseRoute();
     if (!location.hash) history.replaceState(null, '', '#/overview');
     render();
     var fb = document.getElementById('footer-build');
-    if (fb) fb.textContent = 'PWA v' + APP_VERSION + ' · offline-ready · state saved locally · ' + STATE_FILE;
+    if (fb) fb.textContent = 'PWA v' + fa(APP_VERSION) + ' · آمادهٔ آفلاین · وضعیت محلی · data/live-state.json';
+    // live fetch on load: GitHub updates appear immediately; offline falls back to data.js
+    refreshLive(false);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
