@@ -1,13 +1,13 @@
 {
  "schema": "ascent-ashes.live-state/v1",
- "generated_at": "2026-12-29T11:08:27Z",
+ "generated_at": "2026-12-29T13:32:48Z",
  "date": "2026-12-29",
  "source": "workspace-live · ascent-and-ashes-repo + scheduled-actions",
  "kpis": {
   "subscribers": 0,
   "watchHours": 0,
   "shortsViews": 0,
-  "videosPublished": 0,
+  "videosPublished": 1,
   "xFollowers": 0
  },
  "today": {
@@ -25,8 +25,8 @@
     "url": "https://youtu.be/6bFp60-skwA",
     "platform": "youtube",
     "date": "2026-12-29",
-    "status": "scheduled",
-    "statusFa": "زمان‌بندی‌شده"
+    "status": "published",
+    "statusFa": "منتشر شد"
    },
    {
     "id": "xpost",
@@ -35,11 +35,11 @@
     "label_fa": "پست X",
     "title_fa": "پست معرفی اپیزود اول در X",
     "sub_fa": "@AscentAndAshes · اتوماسیون یک‌باره، بلافاصله پس از انتشار ویدیوی بلند",
-    "url": "https://x.com/AscentAndAshes",
+    "url": "https://x.com/AscentAndAshes/status/2137893456634663046",
     "platform": "x",
     "date": "2026-12-29",
-    "status": "scheduled",
-    "statusFa": "در انتظار انتشار"
+    "status": "published",
+    "statusFa": "منتشر شد"
    },
    {
     "id": "short",
@@ -1011,6 +1011,18 @@
   }
  ],
  "logs": [
+  {
+   "at": "2026-12-29T16:18:00+03:30",
+   "kind": "launch",
+   "kindFa": "انتشار",
+   "text": "پست معرفی اپیزود اول در X منتشر شد + پاسخ لینک‌دار زیر آن — @AscentAndAshes · x.com/AscentAndAshes/status/2137893456634663046 · پاسخ لینک: x.com/AscentAndAshes/status/2137893554575827282"
+  },
+  {
+   "at": "2026-12-29T16:00:00+03:30",
+   "kind": "launch",
+   "kindFa": "انتشار",
+   "text": "ویدیوی بلند پایلوت #۱ (Magic AI) منتشر شد — «The AI Startup That Turned Down a $10 Billion Valuation» · youtu.be/6bFp60-skwA"
+  },
   {
    "at": "2026-12-29T13:30:00+03:30",
    "kind": "schedule",
