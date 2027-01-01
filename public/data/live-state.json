@@ -1,56 +1,56 @@
 {
  "schema": "ascent-ashes.live-state/v1",
- "generated_at": "2026-12-29T13:32:48Z",
- "date": "2026-12-29",
+ "generated_at": "2027-01-01T14:40:10Z",
+ "date": "2027-01-01",
  "source": "workspace-live · ascent-and-ashes-repo + scheduled-actions",
  "kpis": {
   "subscribers": 0,
-  "watchHours": 0,
-  "shortsViews": 0,
-  "videosPublished": 1,
+  "watchHours": 1.0,
+  "shortsViews": 59,
+  "videosPublished": 2,
   "xFollowers": 0
  },
  "today": {
-  "date": "2026-12-29",
-  "weekdayFa": "سه‌شنبه ۸ دی ۱۴۰۵ / ۲۹ دسامبر ۲۰۲۶",
+  "date": "2027-01-01",
+  "weekdayFa": "جمعه ۱۱ دی ۱۴۰۵ / ۱ ژانویه ۲۰۲۷",
   "tz": "Asia/Tehran",
   "schedule": [
    {
-    "id": "longform",
-    "kind": "longform",
-    "time": "16:00",
-    "label_fa": "ویدیوی بلند",
-    "title_fa": "پایلوت #۱ · Magic AI",
-    "sub_fa": "«The AI Startup That Turned Down a $10 Billion Valuation» · مدت ۱۱:۰۰ · تامبنیل HE SAID NO",
-    "url": "https://youtu.be/6bFp60-skwA",
-    "platform": "youtube",
-    "date": "2026-12-29",
-    "status": "published",
-    "statusFa": "منتشر شد"
-   },
-   {
-    "id": "xpost",
+    "id": "xpost-byjus",
     "kind": "xpost",
-    "time": "16:15",
+    "time": "16:13",
     "label_fa": "پست X",
-    "title_fa": "پست معرفی اپیزود اول در X",
-    "sub_fa": "@AscentAndAshes · اتوماسیون یک‌باره، بلافاصله پس از انتشار ویدیوی بلند",
-    "url": "https://x.com/AscentAndAshes/status/2137893456634663046",
+    "title_fa": "پست Byju's / IHOP در X (پین‌شده)",
+    "sub_fa": "«$533,000,100 left Byju's in six wires — to a Miami fund listed at an IHOP» · @AscentAndAshes · پست اصلی + ریپلای لینک‌ها",
+    "url": "https://x.com/AscentAndAshes/status/2138979543130181822",
     "platform": "x",
-    "date": "2026-12-29",
+    "date": "2027-01-01",
     "status": "published",
     "statusFa": "منتشر شد"
    },
    {
-    "id": "short",
+    "id": "xpost-magic",
+    "kind": "xpost",
+    "time": "17:40",
+    "label_fa": "پست X",
+    "title_fa": "پست تصویردار پایلوت #۱ (Magic AI) با تامبنیل جدید",
+    "sub_fa": "«The AI lab that said no to $10 billion» + تصویر تامبنیل NOTHING WORKS. · @AscentAndAshes · پست اصلی + ریپلای لینک‌ها",
+    "url": "https://x.com/AscentAndAshes/status/2139001324973011144",
+    "platform": "x",
+    "date": "2027-01-01",
+    "status": "published",
+    "statusFa": "منتشر شد"
+   },
+   {
+    "id": "short-p2-2",
     "kind": "short",
     "time": "20:30",
     "label_fa": "شورتس",
-    "title_fa": "شورتس پایلوت #۱ · Magic AI",
-    "sub_fa": "شورتس عمودی ۰:۵۲ · متصل به ویدیوی بلند · #shorts #business #startup #tech",
-    "url": "https://youtube.com/shorts/BAHc5rpsPfY",
+    "title_fa": "شورتس ۲ پایلوت #۲ · $22 Billion to Zero in Two Years",
+    "sub_fa": "شورتس عمودی ۰:۲۹ · زمان‌بندی‌شده برای ۲۰:۳۰ تهران (۱۲:۰۰ ET) · هنوز منتشر نشده",
+    "url": "https://youtube.com/shorts/hk8mix-2cxk",
     "platform": "youtube",
-    "date": "2026-12-29",
+    "date": "2027-01-01",
     "status": "scheduled",
     "statusFa": "زمان‌بندی‌شده"
    }
@@ -403,7 +403,7 @@
    "code": "پایلوت #۱",
    "title": "استارتاپ هوش مصنوعی که ارزش‌گذاری ۱۰ میلیارد دلاری را رد کرد",
    "subject": "Magic AI",
-   "status": "scheduled",
+   "status": "published",
    "format": "بلند ۱۱:۰۰ + شورتس ۰:۵۲",
    "publishDate": "2026-12-29",
    "publishTime": "16:00",
@@ -413,14 +413,14 @@
    "shortTime": "20:30",
    "thumb": "pilot-01-thumbnail.jpg",
    "thesis": "رد پیشنهاد ارزش‌گذاری ۱۰ میلیارد دلاری توسط Magic یک بازقیمت‌گذاری بود: وقتی هم‌ترازی به خطری در سطح هیئت‌مدیره تبدیل شد، دارایی کمیاب دیگر «توانایی خام» نبود، بلکه «شاهد اینکه سیستم همان کاری را می‌کند که به آن گفته شده» بود.",
-   "notes": "زمان‌بندی‌شده برای ۲۹ دسامبر ۲۰۲۶ · ۱۶:۰۰ تهران (بلند) و ۲۰:۳۰ تهران (شورتس) · QA-31 ۱۵/۱۵ · انطباق ۱۰۰٪ · اثرانگشت 560e013fa9c84a3e · روبریک ۱۰۰/۱۰۰ (اسلات اوج) · قفل هش SHA-256: اسکریپت/تامبنیل/رندر قفل — دروازهٔ انتشار: متوقف (در انتظار تأیید انسانی).",
+   "notes": "منتشرشده ۲۹ دسامبر ۲۰۲۶، ۱۶:۰۰ تهران · شورتس: ۲۹ دسامبر ۲۰۲۶، ۲۰:۳۰ تهران · QA-31 ۱۵/۱۵ · انطباق ۱۰۰٪ · اثرانگشت 560e013fa9c84a3e · روبریک ۱۰۰/۱۰۰ (اسلات اوج) · قفل هش SHA-256. به‌روزرسانی ۱ ژانویه ۲۰۲۷: عنوان «Why an AI Lab Refused a $10 Billion Offer (And Cut 1/3 Staff)» و تامبنیل «NOTHING WORKS.» · شورتس هشتگ‌های #Shorts #BusinessCaseStudy #StartupStory #AIValuation گرفت · بازدید شورتس ۵۶ (گزارش ۲۸ روزهٔ استودیو، ۱۷:۴۳ تهران).",
    "stages": {
     "research": true,
     "script": true,
     "qa": true,
     "render": true,
     "upload": true,
-    "xpromo": false
+    "xpromo": true
    },
    "qa": {
     "YT-01": true,
@@ -562,24 +562,24 @@
    "code": "پایلوت #۲",
    "title": "از ۲۲ میلیارد دلار تا صفر: سقوط Byju's و حکم زندان ۲۰۲۶",
    "subject": "Byju's",
-   "status": "ready",
+   "status": "published",
    "format": "بلند ۱۲:۰۰ + ۲ شورتس",
-   "publishDate": "2027-01-04",
-   "publishTime": "17:00",
-   "publishTz": "America/New_York",
-   "longUrl": "",
-   "shortUrl": "",
-   "shortTime": "",
+   "publishDate": "2026-12-31",
+   "publishTime": "16:00",
+   "publishTz": "Asia/Tehran",
+   "longUrl": "https://youtu.be/xKFWuWhOijM",
+   "shortUrl": "https://youtube.com/shorts/-3jFnSYtLQs",
+   "shortTime": "20:30",
    "thumb": "pilot-02-thumbnail.jpg",
    "thesis": "Byju's آینده را فروخت تا امروز را بپردازد: کارمزدهای پیش‌پرداخت به جای درآمد ثبت می‌شد، درآمد ۲۲ میلیارد دلار قیمت خورد و بدهی صرف خریدهای ۲٫۵ میلیارد دلاری شد — تا وقتی که دیگر کاغذها نرسیدند.",
-   "notes": "پکیج آماده · رندر متوقف (پس از بازبینی پایلوت #۱) · QA-31 ۱۵/۱۵ · ۳۲/۳۲ آرتیفکت · اثرانگشت f349ceb79569a22d · روبریک ۱۰۰/۱۰۰ · رندر هنوز قفل نشده · در انتظار تأیید انسانی.",
+   "notes": "منتشرشده ۳۱ دسامبر ۲۰۲۶، ۱۶:۰۰ تهران (نسخهٔ v2 با قلاب و شورتس‌های بازطراحی‌شده) · QA-31 ۱۶/۱۶ · ۳۲/۳۲ آرتیفکت · روبریک ۱۰۰/۱۰۰ · اثرانگشت f349ceb79569a22d · قفل هش با تأیید انسانی. شورتس ۱: ۳۱ دسامبر ۲۰۲۶، ۲۰:۳۰ تهران («$533M Hedge Fund Listed at IHOP #Shorts») · شورتس ۲ («$22 Billion to Zero in Two Years #Shorts»): زمان‌بندی‌شده برای ۱ ژانویه ۲۰۲۷، ۲۰:۳۰ تهران. به‌روزرسانی ۱ ژانویه ۲۰۲۷: عنوان «Why a $22B Startup Wired $533M to an IHOP» و تامبنیل «HEDGE FUND?» · شورتس ۱ هشتگ‌های #Shorts #BusinessCaseStudy #Byju #StartupStory گرفت و تا ۱۷:۴۳ تهران ۳ بازدید داشت.",
    "stages": {
     "research": true,
     "script": true,
     "qa": true,
     "render": false,
-    "upload": false,
-    "xpromo": false
+    "upload": true,
+    "xpromo": true
    },
    "qa": {
     "YT-01": true,
@@ -735,7 +735,7 @@
    "shortTime": "",
    "thumb": "",
    "thesis": "وقتی آزمایشگاه‌های مدل ابزارهای کدنویسی خودشان را عرضه کنند، درآمد لایهٔ واسط عددی است که دیگری تعیین می‌کند: درخواست ۵۰۰ میلیون دلاری، ادعای درآمد ۶۰ میلیون دلاری و گزارش بازرسی EY که عدد واقعی را تک‌رقمیِ میلیونی گذاشت.",
-   "notes": "در صف · هدف حلقهٔ تماشای پیاپی از پایلوت #۲ · منابع: Fortune (۱۲ دسامبر ۲۰۲۶)، TechCrunch (۲۹ نوامبر ۲۰۲۶)، The Ken (۱۴ دسامبر ۲۰۲۶)، Moneycontrol (نوامبر ۲۰۲۶) · ادعاهای تورم درآمد مورد اختلاف — با انتساب و ثبت پاسخ Rocket.",
+   "notes": "در صف · هدف حلقهٔ تماشای پیاپی از پایلوت #۲ · منابع: Fortune (۱۲ دسامبر ۲۰۲۶)، TechCrunch (۲۹ نوامبر ۲۰۲۶)، The Ken (۱۴ دسامبر ۲۰۲۶)، Moneycontrol (نوامبر ۲۰۲۶) · ادعاهای تورم درآمد مورد اختلاف — با انتساب و ثبت پاسخ Rocket. · به‌روزرسانی ۱ ژانویه ۲۰۲۷: قلاب ۱۵ ثانیه‌ای (پیش‌نویس) و کانسپت تامبنیل دو‌زون ($60M / NEVER REAL) در backlog.md ثبت شد؛ پیش از رندر، گیت QA-31 لازم است (انتساب $60M ARR، بررسی EY، خط زمانی).",
    "stages": {
     "research": false,
     "script": false,
@@ -1012,6 +1012,72 @@
  ],
  "logs": [
   {
+   "at": "2027-01-01T14:40:10Z",
+   "kind": "weekly",
+   "kindFa": "به‌روزرسانی هفتگی",
+   "text": "مرور پایان هفته و همگام‌سازی سایت استودیو — مشترکین ۰ · ساعت تماشا ۱٫۰ · بازدید شورتس ۵۹ · ویدیوهای بلند ۲ · فالوور X ۰؛ شورتس ۲ پایلوت #۲ برای امشب ۲۰:۳۰ زمان‌بندی شده است"
+  },
+  {
+   "at": "2027-01-01T17:43:00+03:30",
+   "kind": "short",
+   "kindFa": "به‌روزرسانی شورتس",
+   "text": "هشتگ‌های دو شورتس اصلاح شد — پایلوت #۱ (BAHc5rpsPfY): #Shorts #BusinessCaseStudy #StartupStory #AIValuation · پایلوت #۲ شورتس ۱ (-3jFnSYtLQs): #Shorts #BusinessCaseStudy #Byju #StartupStory"
+  },
+  {
+   "at": "2027-01-01T17:40:00+03:30",
+   "kind": "x",
+   "kindFa": "پست X",
+   "text": "پست تصویردار پایلوت #۱ (Magic AI) با تامبنیل جدید در X منتشر شد + ریپلای لینک — @AscentAndAshes · x.com/AscentAndAshes/status/2139001324973011144 · ریپلای لینک: x.com/AscentAndAshes/status/2139001421823463860"
+  },
+  {
+   "at": "2027-01-01T16:20:00+03:30",
+   "kind": "episode",
+   "kindFa": "به‌روزرسانی اپیزود",
+   "text": "عنوان و تامبنیل پایلوت #۱ («Why an AI Lab Refused a $10 Billion Offer (And Cut 1/3 Staff)» / «NOTHING WORKS.») و پایلوت #۲ («Why a $22B Startup Wired $533M to an IHOP» / «HEDGE FUND?») در YouTube Studio به‌روز شد"
+  },
+  {
+   "at": "2027-01-01T16:13:00+03:30",
+   "kind": "x",
+   "kindFa": "پست X",
+   "text": "پست قلاب‌دار Byju's / IHOP در X منتشر و پین شد + ریپلای لینک‌ها — @AscentAndAshes · x.com/AscentAndAshes/status/2138979543130181822 · ریپلای لینک: x.com/AscentAndAshes/status/2138979643860615259"
+  },
+  {
+   "at": "2026-12-31T20:30:00+03:30",
+   "kind": "short",
+   "kindFa": "شورتس",
+   "text": "شورتس ۱ پایلوت #۲ (Byju's) منتشر شد — «$533M Hedge Fund Listed at IHOP #Shorts» · youtube.com/shorts/-3jFnSYtLQs"
+  },
+  {
+   "at": "2026-12-31T17:38:00+03:30",
+   "kind": "x",
+   "kindFa": "پست X",
+   "text": "پست معرفی پایلوت #۲ (Byju's) در X منتشر شد + ریپلای لینک — @AscentAndAshes · x.com/AscentAndAshes/status/2138638536916308338 · ریپلای لینک: x.com/AscentAndAshes/status/2138638621728977074"
+  },
+  {
+   "at": "2026-12-31T16:00:00+03:30",
+   "kind": "publish",
+   "kindFa": "انتشار ویدیو",
+   "text": "ویدیوی بلند پایلوت #۲ (Byju's) منتشر شد — «Byju's Collapse: From $22 Billion to $0» · youtu.be/xKFWuWhOijM"
+  },
+  {
+   "at": "2026-12-31T05:16:00+03:30",
+   "kind": "schedule",
+   "kindFa": "زمان‌بندی",
+   "text": "شورتس ۲ پایلوت #۲ برای ۱ ژانویه ۲۰۲۷، ۲۰:۳۰ تهران (۱۲:۰۰ ET) زمان‌بندی شد — «$22 Billion to Zero in Two Years #Shorts» · youtube.com/shorts/hk8mix-2cxk"
+  },
+  {
+   "at": "2026-12-30T21:20:00+03:30",
+   "kind": "x",
+   "kindFa": "پست X",
+   "text": "پست معرفی شورتس پایلوت #۱ در X منتشر شد + ریپلای لینک — @AscentAndAshes · x.com/AscentAndAshes/status/2138331857577967746 · ریپلای لینک: x.com/AscentAndAshes/status/2138331942776901793"
+  },
+  {
+   "at": "2026-12-29T20:30:00+03:30",
+   "kind": "short",
+   "kindFa": "شورتس",
+   "text": "شورتس پایلوت #۱ (Magic AI) منتشر شد — «He said no to $10 billion» · youtube.com/shorts/BAHc5rpsPfY"
+  },
+  {
    "at": "2026-12-29T16:18:00+03:30",
    "kind": "launch",
    "kindFa": "انتشار",
@@ -1034,12 +1100,6 @@
    "kind": "schedule",
    "kindFa": "برنامهٔ امروز",
    "text": "امروز ۱۶:۱۵ تهران — پست معرفی اپیزود اول در X (@AscentAndAshes)"
-  },
-  {
-   "at": "2026-12-29T12:30:00+03:30",
-   "kind": "schedule",
-   "kindFa": "برنامهٔ امروز",
-   "text": "امروز ۱۶:۰۰ تهران — انتشار ویدیوی بلند پایلوت #۱ (Magic AI) · youtu.be/6bFp60-skwA"
   },
   {
    "at": "2026-12-29T09:24:32Z",
@@ -1076,6 +1136,12 @@
    "kind": "governance",
    "kindFa": "حکمرانی",
    "text": "معماری ۲۰۲۶ فعال شد: دروازهٔ ۴ سطحی ریسک (خودکار ۱۲ · اطلاع‌رسانی ۱ · پیش‌نویس ۱۶ · قفل انسانی ۳)، روبریک ۱۰۰ امتیازی QA-31، قفل هش SHA-256 و حلقهٔ بازخورد ۴۸ساعته"
+  },
+  {
+   "at": "2026-12-29T12:30:00+03:30",
+   "kind": "schedule",
+   "kindFa": "برنامهٔ امروز",
+   "text": "امروز ۱۶:۰۰ تهران — انتشار ویدیوی بلند پایلوت #۱ (Magic AI) · youtu.be/6bFp60-skwA"
   }
  ],
  "meta": {
