@@ -1,6 +1,6 @@
 {
  "schema": "ascent-ashes.live-state/v1",
- "generated_at": "2027-01-01T14:40:10Z",
+ "generated_at": "2027-01-01T14:42:04Z",
  "date": "2027-01-01",
  "source": "workspace-live · ascent-and-ashes-repo + scheduled-actions",
  "kpis": {
@@ -46,7 +46,7 @@
     "kind": "short",
     "time": "20:30",
     "label_fa": "شورتس",
-    "title_fa": "شورتس ۲ پایلوت #۲ · $22 Billion to Zero in Two Years",
+    "title_fa": "شورتس ۲ پایلوت #۲ · «$22 Billion to Zero in Two Years»",
     "sub_fa": "شورتس عمودی ۰:۲۹ · زمان‌بندی‌شده برای ۲۰:۳۰ تهران (۱۲:۰۰ ET) · هنوز منتشر نشده",
     "url": "https://youtube.com/shorts/hk8mix-2cxk",
     "platform": "youtube",
@@ -1012,7 +1012,7 @@
  ],
  "logs": [
   {
-   "at": "2027-01-01T14:40:10Z",
+   "at": "2027-01-01T14:42:04Z",
    "kind": "weekly",
    "kindFa": "به‌روزرسانی هفتگی",
    "text": "مرور پایان هفته و همگام‌سازی سایت استودیو — مشترکین ۰ · ساعت تماشا ۱٫۰ · بازدید شورتس ۵۹ · ویدیوهای بلند ۲ · فالوور X ۰؛ شورتس ۲ پایلوت #۲ برای امشب ۲۰:۳۰ زمان‌بندی شده است"
