@@ -1,7 +1,7 @@
 {
  "schema": "ascent-ashes.live-state/v1",
- "generated_at": "2027-01-01T14:43:43Z",
- "date": "2027-01-01",
+ "generated_at": "2027-01-02T00:49:57Z",
+ "date": "2027-01-02",
  "source": "workspace-live · ascent-and-ashes-repo + scheduled-actions",
  "kpis": {
   "subscribers": 0,
@@ -11,46 +11,46 @@
   "xFollowers": 0
  },
  "today": {
-  "date": "2027-01-01",
-  "weekdayFa": "جمعه ۱۱ دی ۱۴۰۵ / ۱ ژانویه ۲۰۲۷",
+  "date": "2027-01-02",
+  "weekdayFa": "شنبه ۱۲ دی ۱۴۰۵ / ۲ ژانویه ۲۰۲۷",
   "tz": "Asia/Tehran",
   "schedule": [
    {
-    "id": "xpost-byjus",
-    "kind": "xpost",
-    "time": "16:13",
-    "label_fa": "پست X",
-    "title_fa": "پست Byju's / IHOP در X (پین‌شده)",
-    "sub_fa": "«$533,000,100 left Byju's in six wires — to a Miami fund listed at an IHOP» · @AscentAndAshes · پست اصلی + ریپلای لینک‌ها",
-    "url": "https://x.com/AscentAndAshes/status/2138979543130181822",
-    "platform": "x",
-    "date": "2027-01-01",
-    "status": "published",
-    "statusFa": "منتشر شد"
+    "id": "production-run",
+    "kind": "ops",
+    "time": "04:05",
+    "label_fa": "تولید و انتشار",
+    "title_fa": "نوبت شنبه — رفع عیب‌های جمعهٔ سایت + پایلوت #۳ (Rocket)",
+    "sub_fa": "روزهای زوج شمسی (شنبه/دوشنبه/چهارشنبه) ۰۴:۰۵ تهران · این نوبت: اصلاح متن‌های ثابت و قفل پایلوت #۲ روی سایت استودیو، سپس پیشبرد پایلوت #۳ تا پکیج کامل + QA-31",
+    "url": "https://yusuf1400.github.io/ascent-and-ashes-web/",
+    "platform": "studio",
+    "date": "2027-01-02",
+    "status": "done",
+    "statusFa": "اجرا شد"
    },
    {
-    "id": "xpost-magic",
+    "id": "x-growth",
     "kind": "xpost",
-    "time": "17:40",
-    "label_fa": "پست X",
-    "title_fa": "پست تصویردار پایلوت #۱ (Magic AI) با تامبنیل جدید",
-    "sub_fa": "«The AI lab that said no to $10 billion» + تصویر تامبنیل NOTHING WORKS. · @AscentAndAshes · پست اصلی + ریپلای لینک‌ها",
-    "url": "https://x.com/AscentAndAshes/status/2139001324973011144",
+    "time": "17:30",
+    "label_fa": "رشد و تعامل X",
+    "title_fa": "رشد و تعامل روزانه X و یوتیوب",
+    "sub_fa": "روزهای زوج ۱۷:۳۰ تهران (۰۹:۰۰ صبح EST) · @AscentAndAshes · پست قلاب‌دار + ریپلای ارگانیک (سقف ۸ در روز)",
+    "url": "https://x.com/AscentAndAshes",
     "platform": "x",
-    "date": "2027-01-01",
-    "status": "published",
-    "statusFa": "منتشر شد"
+    "date": "2027-01-02",
+    "status": "scheduled",
+    "statusFa": "زمان‌بندی‌شده"
    },
    {
-    "id": "short-p2-2",
-    "kind": "short",
-    "time": "20:30",
-    "label_fa": "شورتس",
-    "title_fa": "شورتس ۲ پایلوت #۲ · Byju's",
-    "sub_fa": "«$22 Billion to Zero in Two Years #Shorts» · شورتس عمودی ۰:۲۹ · زمان‌بندی‌شده برای ۲۰:۳۰ تهران (۱۲:۰۰ ET) · هنوز منتشر نشده",
-    "url": "https://youtube.com/shorts/hk8mix-2cxk",
-    "platform": "youtube",
-    "date": "2027-01-01",
+    "id": "night-summit",
+    "kind": "ops",
+    "time": "00:05",
+    "label_fa": "اجلاس شبانه",
+    "title_fa": "اجلاس شبانهٔ رشد",
+    "sub_fa": "هر شب ۰۰:۰۵ تهران (بامداد ۳ ژانویه) · پژوهش و تصمیم‌سازی مستند برای Ascent & Ashes و فروهر",
+    "url": "",
+    "platform": "studio",
+    "date": "2027-01-03",
     "status": "scheduled",
     "statusFa": "زمان‌بندی‌شده"
    }
@@ -317,7 +317,7 @@
   }
  },
  "feedback": {
-  "updatedAt": "2026-12-29T09:18:49Z",
+  "updatedAt": "2027-01-02T00:49:57Z",
   "windowHours": 48,
   "entries": [
    {
@@ -344,16 +344,16 @@
    {
     "id": "ANCHOR-P01",
     "packageId": "pilot-01",
-    "title": "The AI Startup That Turned Down a $10 Billion Valuation",
-    "thumbnailText": "HE SAID NO",
-    "status": "pre_launch"
+    "title": "Why an AI Lab Refused a $10 Billion Offer (And Cut 1/3 Staff)",
+    "thumbnailText": "NOTHING WORKS.",
+    "status": "published"
    },
    {
     "id": "ANCHOR-P02",
     "packageId": "pilot-02",
-    "title": "Byju's Collapse: From a $22 Billion Valuation to Nothing",
-    "thumbnailText": "22B TO ZERO",
-    "status": "pre_launch"
+    "title": "Why a $22B Startup Wired $533M to an IHOP",
+    "thumbnailText": "HEDGE FUND?",
+    "status": "published"
    }
   ],
   "rules": [
@@ -572,12 +572,12 @@
    "shortTime": "20:30",
    "thumb": "pilot-02-thumbnail.jpg",
    "thesis": "Byju's آینده را فروخت تا امروز را بپردازد: کارمزدهای پیش‌پرداخت به جای درآمد ثبت می‌شد، درآمد ۲۲ میلیارد دلار قیمت خورد و بدهی صرف خریدهای ۲٫۵ میلیارد دلاری شد — تا وقتی که دیگر کاغذها نرسیدند.",
-   "notes": "منتشرشده ۳۱ دسامبر ۲۰۲۶، ۱۶:۰۰ تهران (نسخهٔ v2 با قلاب و شورتس‌های بازطراحی‌شده) · QA-31 ۱۶/۱۶ · ۳۲/۳۲ آرتیفکت · روبریک ۱۰۰/۱۰۰ · اثرانگشت f349ceb79569a22d · قفل هش با تأیید انسانی. شورتس ۱: ۳۱ دسامبر ۲۰۲۶، ۲۰:۳۰ تهران («$533M Hedge Fund Listed at IHOP #Shorts») · شورتس ۲ («$22 Billion to Zero in Two Years #Shorts»): زمان‌بندی‌شده برای ۱ ژانویه ۲۰۲۷، ۲۰:۳۰ تهران. به‌روزرسانی ۱ ژانویه ۲۰۲۷: عنوان «Why a $22B Startup Wired $533M to an IHOP» و تامبنیل «HEDGE FUND?» · شورتس ۱ هشتگ‌های #Shorts #BusinessCaseStudy #Byju #StartupStory گرفت و تا ۱۷:۴۳ تهران ۳ بازدید داشت.",
+   "notes": "منتشرشده ۳۱ دسامبر ۲۰۲۶، ۱۶:۰۰ تهران (نسخهٔ v2 با قلاب و شورتس‌های بازطراحی‌شده) · QA-31 ۱۶/۱۶ · ۳۲/۳۲ آرتیفکت · روبریک ۱۰۰/۱۰۰ · اثرانگشت f349ceb79569a22d · قفل هش با تأیید انسانی. شورتس ۱: ۳۱ دسامبر ۲۰۲۶، ۲۰:۳۰ تهران («$533M Hedge Fund Listed at IHOP #Shorts») · شورتس ۲ («$22 Billion to Zero in Two Years #Shorts»): ۱ ژانویه ۲۰۲۷، ۲۰:۳۰ تهران — منتشر و عمومی شد (تأیید با oEmbed یوتیوب، ۲ ژانویه ۲۰۲۷). به‌روزرسانی ۱ ژانویه ۲۰۲۷: عنوان «Why a $22B Startup Wired $533M to an IHOP» و تامبنیل «HEDGE FUND?» · شورتس ۱ هشتگ‌های #Shorts #BusinessCaseStudy #Byju #StartupStory گرفت و تا ۱۷:۴۳ تهران ۳ بازدید داشت. به‌روزرسانی ۲ ژانویه ۲۰۲۷: قفل هش واقعی از approval_lock.json اعمال شد — اسکریپت c2b8c706…، تامبنیل fe56971e…، رندر fff3de7e… · humanApproved: true · publishGate: open.",
    "stages": {
     "research": true,
     "script": true,
     "qa": true,
-    "render": false,
+    "render": true,
     "upload": true,
     "xpromo": true
    },
@@ -598,7 +598,7 @@
     "YT-14": true,
     "YT-15": true
    },
-   "locked": false,
+   "locked": true,
    "score": 100.0,
    "maxScore": 100.0,
    "rubricVerdict": "approve",
@@ -674,22 +674,14 @@
    "lock": {
     "exists": true,
     "hashAlgorithm": "sha256",
-    "lockedAt": "2026-12-29T09:20:04Z",
+    "lockedAt": "2026-12-31T00:54:52Z",
     "qa31Approved": true,
-    "humanApproved": false,
-    "publishGate": "halted",
-    "publishGateFa": "متوقف",
-    "reasons": [
-     "artifact_pending:render",
-     "awaiting_human_approval"
-    ],
-    "reasonsFa": [
-     "رندر هنوز قفل نشده",
-     "در انتظار تأیید انسانی"
-    ],
-    "pendingArtifacts": [
-     "render"
-    ],
+    "humanApproved": true,
+    "publishGate": "open",
+    "publishGateFa": "باز",
+    "reasons": [],
+    "reasonsFa": [],
+    "pendingArtifacts": [],
     "changedArtifacts": [],
     "requiresReReview": false,
     "artifacts": [
@@ -698,24 +690,24 @@
       "label_fa": "اسکریپت",
       "state": "locked",
       "state_fa": "قفل‌شده",
-      "match": null,
-      "sha256_short": "42f8d7f8109c"
+      "match": true,
+      "sha256_short": "c2b8c706a13e"
      },
      {
       "key": "thumbnail",
       "label_fa": "تامبنیل",
       "state": "locked",
       "state_fa": "قفل‌شده",
-      "match": null,
-      "sha256_short": "1825ce38c18d"
+      "match": true,
+      "sha256_short": "fe56971ed69e"
      },
      {
       "key": "render",
       "label_fa": "رندر",
-      "state": "pending",
-      "state_fa": "در انتظار",
-      "match": null,
-      "sha256_short": ""
+      "state": "locked",
+      "state_fa": "قفل‌شده",
+      "match": true,
+      "sha256_short": "fff3de7e5ec0"
      }
     ]
    }
@@ -971,46 +963,71 @@
  ],
  "automations": [
   {
-   "name": "🐦-انتشار-پست-معرفی-اپیزود-اول-در-x",
-   "title": "🐦 انتشار پست معرفی اپیزود اول در X",
-   "kind": "once",
-   "kindFa": "یک‌باره",
-   "at": "16:15",
-   "date": "2026-12-29",
+   "name": "🎬-تولید-و-انتشار-یک-روز-در-میان",
+   "title": "🎬 تولید و انتشار یک روز در میان",
+   "kind": "weekly",
+   "kindFa": "روزهای زوج شمسی",
+   "at": "04:05",
+   "date": null,
    "every": null,
-   "scheduleFa": "یک‌باره · ۲۰۲۶-۱۲-۲۹ ساعت ۱۶:۱۵",
-   "nextRunAt": "2026-12-29T12:46:00Z",
-   "lastRunAt": null,
+   "scheduleFa": "شنبه · دوشنبه · چهارشنبه · ۰۴:۰۵ تهران",
+   "nextRunAt": "2027-01-04T00:35:00Z",
+   "lastRunAt": "2027-01-02T00:35:00Z",
    "active": true
   },
   {
    "name": "📣-رشد-و-تعامل-روزانه-x-و-یوتیوب",
    "title": "📣 رشد و تعامل روزانه X و یوتیوب",
-   "kind": "daily",
-   "kindFa": "روزانه",
+   "kind": "weekly",
+   "kindFa": "روزهای زوج شمسی",
    "at": "17:30",
    "date": null,
    "every": null,
-   "scheduleFa": "روزانه · ساعت ۱۷:۳۰",
-   "nextRunAt": "2026-12-29T14:01:00Z",
+   "scheduleFa": "شنبه · دوشنبه · چهارشنبه · ۱۷:۳۰ تهران",
+   "nextRunAt": "2027-01-02T14:00:00Z",
    "lastRunAt": null,
    "active": true
   },
   {
-   "name": "🎬-تولید-و-انتشار-یک-روز-در-میان",
-   "title": "🎬 تولید و انتشار یک روز در میان",
-   "kind": "interval",
-   "kindFa": "هر ۴۸ ساعت",
-   "at": null,
+   "name": "📊-مرور-پایان-هفته-و-آپدیت-سایت-استودیو",
+   "title": "📊 مرور پایان هفته و آپدیت سایت استودیو",
+   "kind": "weekly",
+   "kindFa": "هفتگی",
+   "at": "16:00",
    "date": null,
-   "every": "48h",
-   "scheduleFa": "هر ۴۸ ساعت",
-   "nextRunAt": "2026-12-31T02:36:38.702399Z",
-   "lastRunAt": null,
+   "every": null,
+   "scheduleFa": "جمعه‌ها · ۱۶:۰۰ تهران",
+   "nextRunAt": "2027-01-08T12:30:00Z",
+   "lastRunAt": "2027-01-01T12:30:00Z",
+   "active": true
+  },
+  {
+   "name": "🏛️-اجلاس-شبانه-رشد",
+   "title": "🏛️ اجلاس شبانه رشد",
+   "kind": "daily",
+   "kindFa": "هر شب",
+   "at": "00:05",
+   "date": null,
+   "every": null,
+   "scheduleFa": "هر شب · ۰۰:۰۵ تهران",
+   "nextRunAt": "2027-01-02T20:35:00Z",
+   "lastRunAt": "2027-01-02T00:05:00+03:30",
    "active": true
   }
  ],
  "logs": [
+  {
+   "at": "2027-01-02T04:05:00+03:30",
+   "kind": "ops",
+   "kindFa": "اجرای نوبت",
+   "text": "نوبت شنبه ۰۴:۰۵ — عیب‌های جمعهٔ سایت استودیو رفع شد: متن‌های ثابت app.js/data.js، قفل واقعی پایلوت #۲ (humanApproved: true · publishGate: open)، شورتس ۲ منتشرشده و زمان‌بندی‌های جدید؛ پایلوت #۳ (Rocket) تا پکیج کامل + QA-31 پیش رفت"
+  },
+  {
+   "at": "2027-01-01T20:30:00+03:30",
+   "kind": "short",
+   "kindFa": "شورتس",
+   "text": "شورتس ۲ پایلوت #۲ (Byju's) منتشر و عمومی شد — «$22 Billion to Zero in Two Years #Shorts» · youtube.com/shorts/hk8mix-2cxk"
+  },
   {
    "at": "2027-01-01T14:43:43Z",
    "kind": "weekly",
