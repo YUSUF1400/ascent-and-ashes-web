@@ -31,6 +31,10 @@
   function nowIso() { return new Date().toISOString(); }
   function faTime(t) { return t ? fa(t) : '—'; }
 
+  function todayIso() {
+    try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tehran' }).format(new Date()); }
+    catch (e) { return new Date().toISOString().slice(0, 10); }
+  }
   function fmtDate(iso) {
     if (!iso) return '—';
     try {
@@ -547,7 +551,9 @@
     var head = ['# دستور آسرا · استودیو Ascent & Ashes', ''];
     var lines = [];
     if (key === 'start_render') {
-      var ep = getEp('pilot-02') || state.episodes.filter(function (e) { return e.status === 'ready'; })[0] || state.episodes[0];
+      var ep = state.episodes.filter(function (e) { return e.status !== 'published' && e.status !== 'idea' && e.stages && e.stages.script && !e.stages.render; })[0]
+        || state.episodes.filter(function (e) { return e.status !== 'published' && e.status !== 'idea'; })[0]
+        || state.episodes[0];
       return episodeCommand('render', ep);
     }
     if (key === 'qa_audit') {
@@ -697,26 +703,35 @@
   /* ------------------------------------------------------------------ shared blocks */
   function scheduleBlock() {
     var today = DATA.today || { schedule: [] };
-    var cards = (today.schedule || []).map(function (item) {
+    var items = today.schedule || [];
+    var cards = items.map(function (item) {
       var ms = toUtcMs(item.date || today.date, item.time, 'Asia/Tehran');
       var cls = item.kind === 'xpost' ? ' is-x' : (item.kind === 'short' ? ' is-short' : '');
-      var icon = item.platform === 'x' ? ICON.x : (item.kind === 'short' ? ICON.youtube : ICON.play);
-      var linkLabel = item.kind === 'longform' ? 'لینک تماشا' : item.kind === 'short' ? 'تماشای شورتس' : 'باز کردن X';
+      var icon = item.platform === 'x' ? ICON.x : (item.kind === 'short' ? ICON.youtube : (item.platform === 'studio' ? ICON.studio : ICON.play));
+      var linkLabel = item.linkLabel_fa || (item.kind === 'longform' ? 'لینک تماشا' : (item.kind === 'short' ? 'تماشای شورتس' : (item.kind === 'xpost' ? 'باز کردن X' : (item.kind === 'ops' ? 'باز کردن استودیو' : 'باز کردن'))));
       var btnCls = item.kind === 'short' ? 'btn-ghost' : (item.kind === 'xpost' ? 'btn-ghost' : 'btn-ember');
+      var done = item.status === 'published' || item.status === 'done';
+      var foot = '';
+      if (item.url) foot += '<a class="btn btn-sm ' + btnCls + '" href="' + esc(item.url) + '" target="_blank" rel="noopener">' + icon + ' ' + linkLabel + '</a>';
+      if (item.platform === 'x') foot += '<span class="chip chip-steel">@AscentAndAshes</span>';
+      if (done) foot += '<span class="chip chip-green">' + esc(item.statusFa || 'انجام شد') + '</span>';
       return [
         '<article class="sched-card' + cls + '">',
         '  <div class="sched-top"><span class="sched-time" dir="ltr">' + esc(fa(item.time)) + '</span><span class="sched-label">' + esc(item.label_fa) + '</span></div>',
         '  <div class="sched-title">' + esc(item.title_fa) + '</div>',
         '  <div class="sched-sub">' + esc(item.sub_fa || '') + '</div>',
-        '  ' + (ms ? countdownBlock(ms, 'cd-' + item.id) : ''),
-        '  <div class="sched-foot"><a class="btn btn-sm ' + btnCls + '" href="' + esc(item.url) + '" target="_blank" rel="noopener">' + icon + ' ' + linkLabel + '</a>' + (item.platform === 'x' ? '<span class="chip chip-steel">@AscentAndAshes</span>' : '') + '</div>',
+        '  ' + (ms && !done ? countdownBlock(ms, 'cd-' + item.id) : ''),
+        '  <div class="sched-foot">' + foot + '</div>',
         '</article>'
       ].join('\n');
     }).join('\n');
+    var summary = items.length
+      ? 'امروز ' + fa(items.length) + ' رویداد به وقت تهران: ' + items.map(function (it) { return '<strong>' + esc(fa(it.time)) + '</strong> ' + esc(it.label_fa || ''); }).join(' · ') + '.'
+      : 'برای امروز رویدادی در live-state.json ثبت نشده است.';
     return [
       '<section class="section">',
-      '  <div class="section-head"><div><div class="eyebrow">برنامهٔ انتشار امروز</div><h2>ساعت لانچ — ' + esc(today.weekdayFa || '') + '</h2>',
-      '  <p class="sub">سه رویداد امروز به وقت تهران: <strong>۱۶:۰۰</strong> ویدیوی بلند پایلوت #۱ (<span class="mono">youtu.be/6bFp60-skwA</span>)، <strong>۱۶:۱۵</strong> پست X از <span class="mono">@AscentAndAshes</span> و <strong>۲۰:۳۰</strong> شورتس (<span class="mono">youtube.com/shorts/BAHc5rpsPfY</span>).</p></div>',
+      '  <div class="section-head"><div><div class="eyebrow">برنامهٔ امروز · از live-state.json</div><h2>ساعت لانچ — ' + esc(today.weekdayFa || '') + '</h2>',
+      '  <p class="sub">' + summary + '</p></div>',
       '  <div class="right"><span class="chip chip-green">شمارش معکوس زنده</span></div></div>',
       '  <div class="sched-grid">' + cards + '</div>',
       '</section>'
@@ -852,13 +867,15 @@
     if (ep1 && ep1.status === 'scheduled' && !ep1.stages.xpromo) {
       out.push({ label: 'بستهٔ تبلیغ X پایلوت #۱ را منتشر کن', sub: 'امروز · بلند ۱۶:۰۰ / شورتس ۲۰:۳۰ تهران', btn: 'کپی دستور تبلیغ X', attrs: 'data-action="copy-command" data-cmd="x_promo"' });
     }
-    var ep2 = getEp('pilot-02');
-    if (ep2 && !ep2.stages.render) {
-      out.push({ label: 'رندر پایلوت #۲ (Byju\'s) را شروع کن', sub: 'پکیج آماده · QA ۱۵/۱۵ · رندر متوقف', btn: 'کپی دستور رندر', attrs: 'data-action="copy-command" data-cmd="ep_render" data-ep="pilot-02"' });
-    }
     state.episodes.forEach(function (e) {
-      if (e.status !== 'idea' && e.status !== 'queued' && qaVerdict(e).verdict === 'veto' && !out.some(function (x) { return x.key === 'qa-' + e.id; })) {
-        out.push({ key: 'qa-' + e.id, label: 'مسدودکننده‌های QA-31 را در ' + e.code + ' ببند', sub: qaVerdict(e).blockers.join(', ') + ' باز', btn: 'کپی دستور QA-31', attrs: 'data-action="copy-command" data-cmd="ep_qa" data-ep="' + e.id + '"' });
+      if (!e.stages || e.status === 'idea' || e.status === 'published') return;
+      if (e.stages.render && e.stages.upload) return;
+      if (e.stages.render && !e.stages.upload) {
+        out.push({ label: 'انتشار ' + e.code + ' (' + (e.subject || e.title) + ') را زمان‌بندی کن', sub: 'رندر و قفل هش آماده · در انتظار تأیید انسانی برای انتشار', btn: 'کپی دستور آپلود', attrs: 'data-action="copy-command" data-cmd="ep_upload" data-ep="' + e.id + '"' });
+      } else if (e.stages.script && qaVerdict(e).verdict !== 'veto') {
+        out.push({ label: 'رندر ' + e.code + ' (' + (e.subject || e.title) + ') را شروع کن', sub: 'پکیج و QA-31 آماده · هنوز رندر نشده', btn: 'کپی دستور رندر', attrs: 'data-action="copy-command" data-cmd="ep_render" data-ep="' + e.id + '"' });
+      } else {
+        out.push({ label: e.code + ' (' + (e.subject || e.title) + ') را تا پکیج کامل و QA-31 ببر', sub: 'تحقیق متقابل و ادعاهای باز · اسکریپت بلند + شورتس‌ها + تامبنیل A/B', btn: 'کپی دستور QA-31', attrs: 'data-action="copy-command" data-cmd="ep_qa" data-ep="' + e.id + '"' });
       }
     });
     var w = currentWeek(), wd = weekData(w);
@@ -867,7 +884,7 @@
       out.push({ label: 'ستون‌های هفتهٔ ' + fa(w) + ' را تیک بزن (' + fa(pd) + '/۵)', sub: '۳ بلند + ۱–۲ شورتس · ترکیب ۵۰/۵۰ · هنر رشد · دوپلتفرمی', btn: 'باز کردن نقشه راه', attrs: 'data-action="goto" data-route="roadmap"' });
     }
     if ((state.kpis.subscribers || 0) === 0) {
-      out.push({ label: 'اولین عکس لحظه‌ای KPI را پس از انتشار پایلوت #۱ ثبت کن', sub: 'به‌روزرسانی KPI در نمای کلی · سابسکرایبر، ساعت تماشا، بازدید شورتس', btn: 'به‌روزرسانی KPIها', attrs: 'data-action="toggle-kpi-edit"' });
+      out.push({ label: 'عکس لحظه‌ای KPI را از اعداد واقعی استودیو ثبت کن', sub: 'به‌روزرسانی KPI در نمای کلی · سابسکرایبر، ساعت تماشا، بازدید شورتس', btn: 'به‌روزرسانی KPIها', attrs: 'data-action="toggle-kpi-edit"' });
     }
     out.push({ label: 'Notion HQ را با وضعیت فعلی همگام کن', sub: 'Company HQ · دیتابیس AI Agents · Content Pipeline · Monetization', btn: 'کپی دستور همگام‌سازی Notion', attrs: 'data-action="copy-command" data-cmd="notion_sync"' });
     return out.slice(0, 4);
@@ -916,7 +933,7 @@
       '<section class="hero">',
       '  <div class="hero-bg"></div><div class="hero-overlay"></div>',
       '  <div class="hero-content">',
-      '    <div class="eyebrow">فرماندهی استودیو · ' + fmtDate(DATA.roadmap.start) + ' · روز ' + fa(days) + ' از ۹۰</div>',
+      '    <div class="eyebrow">فرماندهی استودیو · ' + fmtDate(todayIso()) + ' · روز ' + fa(days) + ' از ۹۰</div>',
       '    <h1>چطور امپراتوری‌ها <span class="accent">اوج می‌گیرند</span> — <span class="accent-ember">و چرا سقوط می‌کنند.</span></h1>',
       '    <div class="tagline">' + esc(DATA.brand.name.toUpperCase()) + ' · ' + esc(DATA.brand.handle) + ' · کیس‌استادی‌های کسب‌وکار و فناوری</div>',
       '    <p class="lede">استودیو HQ مرکز فرماندهی اتاق خبر ۳۲ ایجنتی پشت یوتیوب و X است: ۶ دپارتمان، یک بازرس کل با حق وتوی الزام‌آور، اسپرینت ۹۰ روزهٔ اوتلایر و موتور ۲۵ ویدیوی بلند.</p>',
@@ -1337,7 +1354,7 @@
     return [
       '<div class="page-head">',
       '  <div><div class="eyebrow">پایپ‌لاین محتوا و کیس‌استادی‌ها</div><h1>کیس‌استادی‌ها و تولید</h1>',
-      '  <p class="lede">یک برد تعاملی برای اسلیت: پایلوت #۱ (Magic AI — زمان‌بندی‌شده)، پایلوت #۲ (Byju\'s — پکیج آماده، رندر متوقف) و پایلوت #۳ (Rocket — در صف)، به‌همراه بانک ایده. مراحل را از تحقیق → اسکریپت → QA-31 → رندر → آپلود → تبلیغ X تیک بزن. پایین صفحه، دروازهٔ ۱۵ چکی QA-31 با روبریک ۱۰۰ امتیازی، قفل هش SHA-256 و حلقهٔ بازخورد ۴۸ساعته است.</p></div>',
+      '  <p class="lede">یک برد تعاملی برای اسلیت: پایلوت #۱ (Magic AI — منتشرشده)، پایلوت #۲ (Byju\'s — منتشرشده) و پایلوت #۳ (Rocket — در تولید، پیش از رندر)، به‌همراه بانک ایده. مراحل را از تحقیق → اسکریپت → QA-31 → رندر → آپلود → تبلیغ X تیک بزن. پایین صفحه، دروازهٔ ۱۵ چکی QA-31 با روبریک ۱۰۰ امتیازی، قفل هش SHA-256 و حلقهٔ بازخورد ۴۸ساعته است.</p></div>',
       '  <div class="page-actions"><button class="btn btn-ember" data-action="new-episode" type="button">+ ایدهٔ اپیزود جدید</button></div>',
       '</div>',
       '<div class="toolbar">',
@@ -1776,7 +1793,7 @@
 
   /* ------------------------------------------------------------------ VIEW: همگام‌سازی آسرا */
   var QUICK_CMDS = [
-    { key: 'start_render', code: 'START_RENDER', name: 'شروع رندر پایلوت #۲', desc: 'رندر متوقف‌شدهٔ Byju\'s را از پکیج آمادهٔ آن (QA ۱۵/۱۵) شروع کن، بدون دست زدن به پایلوت #۱.' },
+    { key: 'start_render', code: 'START_RENDER', name: 'شروع رندر پایلوت بعدی', desc: 'رندر پایلوت بعدیِ آمادهٔ رندر (پایلوت #۳ · Rocket) را از پکیج کامل و QA-31 آن شروع کن.' },
     { key: 'qa_audit', code: 'QA31_AUDIT_ALL', name: 'اجرای بازرسی QA-31', desc: 'همهٔ اپیزودهای فعال را با ۱۵ چک و روبریک ۱۰۰ امتیازی بسنج؛ مسدودکننده‌ها وتوی الزام‌آور QA-31 را فعال می‌کنند.' },
     { key: 'x_promo', code: 'X_PROMO_UPDATE', name: 'به‌روزرسانی تبلیغ X', desc: 'پست‌های تبلیغ X + اهداف پاسخ ارگانیک ایمن را برای اپیزودهای زمان‌بندی‌شده تازه کن، در مرزهای ضد اسپم QA-31.' },
     { key: 'notion_sync', code: 'SYNC_NOTION_HQ', name: 'همگام‌سازی Notion HQ', desc: 'KPIها، وضعیت اپیزودها و نتایج QA را به Company HQ و دیتابیس‌های Notion بفرست.' },
